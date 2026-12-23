@@ -24,8 +24,15 @@ class handler(BaseHTTPRequestHandler):
             html=app.render(c,parse_qs(urlsplit(self.path).query),public=True)
             try:coverage=c.execute('select * from coverage').fetchone()
             except cloud.sqlite3.OperationalError:coverage=None
-            if coverage and coverage['error']:
-                html=html.replace('<header>','<p class=why>Automated review is paused. Showing previously reviewed events. Last scan '+app.date(coverage['checked'])+' UTC.</p><header>')
+            if coverage:
+                label='Last scan '+app.date(coverage['checked'])+' UTC'
+                if cloud.time.time()-coverage['checked']>7200:label+=' · Delayed scan'
+                if coverage['error']:label+=' · Review incomplete'
+                if 'waiting' in coverage.keys():
+                    label+=f" · {coverage['waiting']} awaiting review · {coverage['held']} held for evidence"
+                    if coverage['failed']:label+=f" · {coverage['failed']} unavailable feeds"
+                html=html.replace('<h1>',f'<div class="status">{label}</div><h1>',1)
+            else:html=html.replace('<header>','<p>Live coverage unavailable. Showing reviewed history.</p><header>')
             self.reply(html)
         except ValueError:self.reply('Invalid date or page',400)
     def do_POST(self):

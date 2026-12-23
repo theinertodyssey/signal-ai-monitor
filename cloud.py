@@ -11,7 +11,7 @@ from vercel.blob.sync import get_blob,put_blob
 from vercel.blob import BlobNotFoundError
 from history import backfill
 import analyst as a
-import collect
+import collect,editorial
 
 def load(name):
     c=collect.db()
@@ -31,9 +31,10 @@ def run():
     c=load('monitor')
     collect.scan(c)
     with c:
-        c.execute("delete from items where state!='included' and seen<?",(start-86400*10,))
+        c.execute("delete from items where state in ('excluded','duplicate','archive') and published>0 and seen<?",(start-86400*10,))
         c.execute("delete from calls where at<?",(start-86400*7,))
-        c.execute("update items set state='excluded',reason='Low relevance for frontier review' where state='pending' and priority<3 and kind='preprint'")
+        c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
+        c.execute("update items set state='excluded',reason='No strong AI signal in preliminary title and abstract' where state='pending' and priority<2 and kind='preprint'")
     import ranking
     try:
         print('MiniLM candidates ranked',ranking.rank(c),flush=True)
@@ -45,16 +46,21 @@ def run():
     error=''
     base=c.execute("select count(*) from items where state='included'").fetchone()[0]
     before=c.execute('select count(*) from calls').fetchone()[0]
-    try:
-        a.screen(c)
-        if time.time()-start<90:a.review(c)
-        print('Completed analysis calls',c.execute('select count(*) from calls').fetchone()[0]-before,flush=True)
-    except Exception as e:
-        error=type(e).__name__+' '+str(getattr(e,'code',''))
+    errors=[]
+    for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:a.review(c))]:
+        if time.time()-start>105:
+            errors.append('Run time limit')
+            break
+        try:action()
+        except Exception as e:
+            errors.append(stage+' '+type(e).__name__+' '+str(getattr(e,'code','')))
+            if getattr(e,'code',0) in (401,403,429) or isinstance(e,RuntimeError):break
+    error=', '.join(errors)
+    print('Completed analysis calls',c.execute("select count(*) from calls").fetchone()[0]-before,flush=True)
     with c:
         c.execute("create table if not exists runs(at,model,error)")
         c.execute("insert into runs values(?,?,?)",(start,a.MODEL,error))
-    if not error and time.time()-start<155:a.schedule(c)
+    a.schedule(c,allow_synthesis=not error and time.time()-start<145)
     print('Review counts',dict(c.execute("select state,count(*) from items group by state")),flush=True)
     print('Net publications',c.execute("select count(*) from items where state='included'").fetchone()[0]-base,flush=True)
     print('Cloud scan',status(c),flush=True)
@@ -67,8 +73,8 @@ def run():
     with pub:
         for row in c.execute("select * from items where state='included'"):
             pub.execute('insert into items values('+','.join('?' for _ in row)+')',tuple(row))
-    pub.execute('create table coverage(checked,error)')
-    pub.execute('insert into coverage values(?,?)',(start,bool(error)))
+    pub.execute('create table coverage(checked,error,waiting,held,failed)')
+    pub.execute("insert into coverage select ?,?,?,?,?",(start,bool(error),c.execute("select count(*) from items where state in ('review','pending')").fetchone()[0],c.execute("select count(*) from items where state='held'").fetchone()[0],c.execute("select count(*) from health where error!=''").fetchone()[0]))
     save(pub,'published')
     return status(c)
 
@@ -82,6 +88,8 @@ def status(c):
     last=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(run['at'])) if run else 'no completed scan'
     analyst=(run['error'] or 'no error on last scan') if run else 'waiting'
     ranked=c.execute("select count(*) from items where reason like 'Semantic review%'").fetchone()[0]
-    if run and run['error']=='HTTPError 429':analyst='Free quota reached. Retrying next scan.'
-    if run and run['error']=='HTTPError 403':analyst='Provider denied access. Publication paused.'
-    return f'MiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'
+    if run and 'HTTPError 429' in run['error']:analyst='Free quota reached. Retrying next scan.'
+    if run and 'HTTPError 403' in run['error']:analyst='Provider denied access. Publication paused.'
+    auto=c.execute("select count(*) from items where state='included' and json_extract(analysis,'$.why')!=?",('Selected for the historical timeline after source review.',)).fetchone()[0]
+    failed=', '.join(r[0] for r in c.execute("select name from health where error!=''"))
+    return f'Automatic publications · {auto}\nHistorical entries · {published-auto}\nFeeds unavailable · {failed or "none"}\nMiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

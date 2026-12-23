@@ -30,6 +30,9 @@ def fetch(url,data=None,headers=None,timeout=18):
                 {'User-Agent':'SignalReader/1.0 (personal research feed reader)','Content-Type':'application/json',**(headers or {})})
     with urlopen(req,timeout=timeout) as r:
         b=r.read(8000001)
+        if b.startswith(bytes([31,139])):
+            import gzip,io
+            b=gzip.GzipFile(fileobj=io.BytesIO(b)).read(8000001)
         if len(b)>8000000: raise ValueError('Response too large')
         return b
 
@@ -178,7 +181,7 @@ def scan(c,force=False):
                     state='pending' if p else 'excluded'
                     if pub>now+3600 or (pub and pub<now-7*86400) or (not pub and not ok):
                         state,reason='archive','Outside intake window or undated initial baseline'
-                    if os.getenv('VERCEL') and state=='archive':continue
+                    if os.getenv('VERCEL') and state=='archive' and pub:continue
                     added=c.execute('insert or ignore into items(url,title,body,source,kind,published,seen,topic,priority,state,reason) values(?,?,?,?,?,?,?,?,?,?,?)',
                         (link,title[:350],body[:6000],name,kind,pub,now,topic,p,state,reason))
                     if added.rowcount and state=='pending' and kind not in ('discussion','press'):

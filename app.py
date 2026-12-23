@@ -64,12 +64,13 @@ def render(c,args,public=False):
                 body+=f'<h2>{stamp.strftime("%A, %d %B %Y")}</h2>'
             clock=('Date only' if a.get('date_only') else stamp.strftime('%H:%M UTC'))
             if not x['published']:clock='Collected '+clock
-            body+=f"""<article><small>{clock} · {esc(x['topic'])} · {esc(a['class'])}</small>
+            origin='Historical review' if a.get('why')=='Selected for the historical timeline after source review.' else 'Automated review'
+            body+=f"""<article><small>{origin} · {clock} · {esc(x['topic'])} · {esc(a['class'])}</small>
             <h3>{link(x['url'],a['headline'])}</h3><p>{esc(a['what'])}</p>
             <p class=why><b>Why it matters</b> {esc(a['matters'])}</p>
             <p><b>Limits</b> {esc(a['limits'])}</p>
             <details><summary>Evidence and context · {esc(x['source'])}</summary>
-            <p>{esc(a['new'])}</p><p>{esc(x['reason'])}</p>"""
+            <p>{esc(a['new'])}</p><p>{esc(x['reason']) if x['reason']!=a['new'] else ''}</p>"""
             for ref in a['refs']:
                 body+='<blockquote>'+link(ref['url'],ref['source'])+' · '+esc(ref['label'])
                 if ref.get('quote'):body+='<br>“'+esc(ref['quote'])+'”'

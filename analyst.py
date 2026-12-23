@@ -123,35 +123,33 @@ def gate(c,r,a,docs):
     valid=[x for x in refs if x['kind'] not in ('discussion','press') and x['label']!='unverified']
     if not any(x['id']==r['id'] for x in valid):return 'held','Find original source before publication'
     if not valid or r['id'] not in [x['id'] for x in refs]:return 'held','Needs direct primary evidence'
-    independent=len({urlsplit(x['url']).hostname for x in valid})>=2 and any(x['label']=='independently verified' for x in valid)
+    def publisher(x):
+        host=urlsplit(x['url']).hostname or ''
+        return '.'.join(host.split('.')[-2:])
+    independent=any(x['label']=='independently verified' and any(y['label'] not in ('disputed','unverified') and publisher(x)!=publisher(y) and x['source']!=y['source'] and x['quote']!=y['quote'] for y in valid) for x in valid)
     if a['class']=='incremental' and not independent:return 'held','Incremental results require corroboration'
     if a['class']=='unusual' and all(x['kind']=='release' for x in valid):return 'held','Needs behavioral evidence'
     if not independent and (a['class']=='breakthrough' or any(x['label']=='independently verified' for x in refs)):return 'held','Independent corroboration missing'
     for prev in c.execute("select title,analysis from items where state='included'"):
-        if json.loads(prev['analysis'])['event']==a['event'] or terms(prev['title'])==terms(r['title']):return 'duplicate','Previously reported event'
+        if json.loads(prev['analysis'])['event']==a['event'] or (terms(r['title']) and terms(prev['title'])==terms(r['title'])):return 'duplicate','Previously reported event'
     a['alert']=a['impact']==5 and independent and a['class'] in ('breakthrough','incremental','unusual')
     return 'included',a['why']
 
 CHECK="""You are the skeptical final editor. Accept only if the supplied source material supports an event with major consequences beyond one team or one benchmark, or a well documented surprising agent behavior. Reject sales claims, marginal records, generic potential, roundup articles, routine tools, unrelated topics and repetitions of prior events. A breakthrough requires a separately measured result. A mathematical proof announcement must distinguish proposed from accepted. A social experiment must describe what happened without inferring consciousness. Reject unsupported headline, date or numbers. Return {"publish":true or false,"reason":"specific consequence or reason for rejection"}."""
 def review(c):
-    r=c.execute("select * from items where state='review' order by attempts,priority desc,seen desc limit 1").fetchone()
+    r=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by attempts,priority desc,seen desc limit 1").fetchone()
     if not r:return False
     docs={}
-    for t in [r]+related(c,r):
+    linked=sorted(related(c,r),key=lambda t:t['kind'] in ('discussion','press'))
+    for t in [r]+linked[:2 if LOCAL or GROQ else 6]:
         body=t['body']
         if t['kind'] in ('lab','evaluator','journal') and len(body)<800 and urlsplit(t['url']).hostname in {urlsplit(s[2]).hostname for s in sources()}:
-            try:body+=' '+' '.join(page(fetch(t['url'])).words)
+            try:body+=' '+' '.join(page(fetch(t['url'],timeout=7)).words)
             except Exception:pass
         docs[t['id']]=dict(id=t['id'],title=t['title'],source=t['source'],kind=t['kind'],url=t['url'],published=t['published'],text=' '.join(body.split())[:5500 if t==r else 1800],state=t['state'])
     if LOCAL or GROQ:
         docs=dict(list(docs.items())[:3])
         for j,doc in enumerate(docs.values()):doc['text']=doc['text'][:2600 if not j else 950]
-    if r['kind'] in ('discussion','press'):
-        for t in related(c,r):
-            if t['kind'] in ('lab','evaluator','journal','preprint') and t['state'] in ('pending','excluded'):
-                with c:c.execute("update items set state='review',priority=max(priority,9) where id=?",(t['id'],))
-        with c:c.execute("update items set state='excluded',reason='Discovery lead only. Requires primary evidence.' where id=?",(r['id'],))
-        return True
     prior=[json.loads(x[0])['event'] for x in c.execute("select analysis from items where state='included' order by decided desc limit 80")]
     with c:c.execute("update items set attempts=attempts+1 where id=?",(r['id'],))
     a=ask(c,JUDGE,dict(records=list(docs.values()),previous_events=prior[:12] if LOCAL or GROQ else prior))
@@ -200,11 +198,16 @@ def deliver(c):
 QUIET='No major AI developments met the significance threshold during this reporting period.'
 def gaps(c,start,end):
     health={x['name']:x for x in c.execute('select * from health')}
-    bad=[n for n,k,u in sources() if n not in health or health[n]['error'] or end-health[n]['ok']> (18000 if k in ('journal','preprint') else 2400)]
-    count=c.execute("select count(*) from items where state in ('pending','review','held') and seen>=? and seen<=?",(start,end)).fetchone()[0]
+    bad=[n for n,k,u in sources() if n not in health or health[n]['error'] or end-health[n]['ok']> (18000 if k in ('journal','preprint') else 7200)]
+    count=c.execute("select count(*) from items where state in ('pending','review','held') and (seen>=? or state in ('pending','review')) and seen<=?",(start,end)).fetchone()[0]
     first=c.execute('select min(seen) from items').fetchone()[0]
+    if c.execute("select 1 from sqlite_master where name='runs'").fetchone():
+        runs=c.execute('select at,error from runs where at>=? order by at',(start-7200,)).fetchall()
+        first=c.execute('select min(at) from runs').fetchone()[0]
+        times=[start]+[r[0] for r in runs if start<=r[0]<=end]+[end]
+        if any(b-a>7200 for a,b in zip(times,times[1:])) or any(r[1] for r in runs if start<=r[0]<=end):bad.append('scan or analysis gaps')
     return ('Incomplete observation window. ' if not first or first>start else '')+(('Unavailable or stale — '+', '.join(bad)+'. ') if bad else '')+(f'{count} unresolved candidates. ' if count else '')+('Analyst offline. ' if not enabled() else '')
-def report(c,key,end,weekly):
+def report(c,key,end,weekly,allow_synthesis=True):
     if c.execute('select 1 from reports where id=?',(key,)).fetchone():return
     start=end-(7 if weekly else 1)*86400
     rows=c.execute("select * from items where state='included' and decided>? and decided<=? order by coalesce(nullif(published,0),seen) desc,id desc",(start,end)).fetchall()
@@ -217,6 +220,7 @@ def report(c,key,end,weekly):
         counts=collections.Counter(x['topic'] for x in rows)
         parts.append('Included events by topic — '+', '.join(f'{k} ({v})' for k,v in counts.items()))
         try:
+            if not allow_synthesis:raise RuntimeError('Synthesis deferred')
             synthesis=ask(c,'Return {"summary":"..."} with concise weekly analysis of patterns, contradictory evidence, unresolved questions and research directions. Cite event numbers [1] etc. Avoid inferring trends from sparse evidence.',[[i,format_item(json.loads(x['analysis']))[:1300]] for i,x in enumerate(rows[:5 if LOCAL or GROQ else 50],1)])['summary']
             parts.append(synthesis)
         except Exception:parts.append('Weekly synthesis unavailable.')
@@ -225,9 +229,9 @@ def report(c,key,end,weekly):
     with c:
         c.execute('insert into reports values(?,?,?)',(key,end,msg))
         queue(c,msg)
-def schedule(c):
+def schedule(c,allow_synthesis=True):
     now=dt.datetime.now(dt.timezone.utc)
     for weekly,hour in [(False,int(os.getenv('DAILY_UTC','8'))),(True,int(os.getenv('WEEKLY_UTC','9')))]:
         d=now.replace(hour=hour,minute=0,second=0,microsecond=0)
         if now>=d and (not weekly or d.weekday()==0):
-            report(c,('Weekly ' if weekly else 'Daily ')+str(d.date()),int(d.timestamp()),weekly)
+            report(c,('Weekly ' if weekly else 'Daily ')+str(d.date()),int(d.timestamp()),weekly,allow_synthesis)
