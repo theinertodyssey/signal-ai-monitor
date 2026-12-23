@@ -15,7 +15,10 @@ class handler(BaseHTTPRequestHandler):
         if key and secrets.compare_digest('Bearer '+key,self.headers.get('Authorization','')):
             body=cloud.run().encode()
         elif self.headers.get('ce-type'):
-            accept_and_handle(self.rfile.read(int(self.headers['Content-Length'])),dict(self.headers))
+            # Queue redelivery notifications can be header-only.
+            size=int(self.headers.get('Content-Length') or 0)
+            if not 0<=size<=1048576:return self.send_error(413)
+            accept_and_handle(self.rfile.read(size),dict(self.headers),lease_duration=260)
             body=b'OK'
         else:return self.send_error(403)
         self.send_response(200)

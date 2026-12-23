@@ -43,6 +43,7 @@ def run():
         from vercel.oidc import get_vercel_oidc_token_sync
         a.KEY=get_vercel_oidc_token_sync()
     error=''
+    base=c.execute("select count(*) from items where state='included'").fetchone()[0]
     before=c.execute('select count(*) from calls').fetchone()[0]
     try:
         a.screen(c)
@@ -54,6 +55,8 @@ def run():
         c.execute("create table if not exists runs(at,model,error)")
         c.execute("insert into runs values(?,?,?)",(start,a.MODEL,error))
     if not error and time.time()-start<155:a.schedule(c)
+    print('Review counts',dict(c.execute("select state,count(*) from items group by state")),flush=True)
+    print('Net publications',c.execute("select count(*) from items where state='included'").fetchone()[0]-base,flush=True)
     print('Cloud scan',status(c),flush=True)
     for _ in range(6):
         if not c.execute('select 1 from outbox').fetchone():break
