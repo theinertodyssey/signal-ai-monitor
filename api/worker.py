@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from vercel.queue.sync import subscribe,accept_and_handle
 import cloud
 
-@subscribe(topic='signal-scan',max_concurrency=1)
+@subscribe(topic='signal-scan',consumer_group='api/worker.py',max_concurrency=1)
 def consume(payload):
     cloud.run()
 

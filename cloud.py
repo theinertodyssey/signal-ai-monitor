@@ -48,7 +48,8 @@ def run():
     with c:
         c.execute("create table if not exists runs(at,model,error)")
         c.execute("insert into runs values(?,?,?)",(start,a.MODEL,error))
-    a.schedule(c)
+    if not error:a.schedule(c)
+    print('Cloud scan',status(c),flush=True)
     for _ in range(6):
         if not c.execute('select 1 from outbox').fetchone():break
         a.deliver(c)
