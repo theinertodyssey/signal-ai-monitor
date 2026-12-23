@@ -1,0 +1,73 @@
+"""Production state. Keep the raw candidate database private and separate from the published projection."""
+import gzip,os,time,json,sqlite3
+os.environ['DATABASE']=':memory:'
+os.environ['CALL_LIMIT']='70'
+os.environ['BATCH_SIZE']='16'
+if os.getenv('GROQ_API_KEY'):
+    os.environ.update(OPENAI_API_KEY=os.environ['GROQ_API_KEY'],ANALYST_URL='https://api.groq.com/openai/v1/chat/completions',MODEL='openai/gpt-oss-120b')
+else:
+    os.environ.update(ANALYST_URL='https://ai-gateway.vercel.sh/v1/chat/completions',MODEL='nvidia/nemotron-3.5-lightning-free')
+from vercel.blob.sync import get_blob,put_blob
+from vercel.blob import BlobNotFoundError
+from history import backfill
+import analyst as a
+import collect
+
+def load(name):
+    c=collect.db()
+    try:
+        raw=get_blob(name+'.gz',access='private').body
+        c.deserialize(gzip.decompress(raw))
+    except BlobNotFoundError:pass
+    with c:backfill(c)
+    return c
+
+def save(c,name):
+    c.commit()
+    put_blob(name+'.gz',gzip.compress(c.serialize(),compresslevel=3),access='private',allow_overwrite=True,cache_control_max_age=60,content_type='application/octet-stream')
+
+def run():
+    start=time.time()
+    c=load('monitor')
+    collect.scan(c)
+    with c:
+        c.execute("delete from items where state!='included' and seen<?",(start-86400*10,))
+        c.execute("delete from calls where at<?",(start-86400*7,))
+        c.execute("update items set state='excluded',reason='Low relevance for frontier review' where state='pending' and priority<3 and kind='preprint'")
+    if not os.getenv('GROQ_API_KEY'):
+        from vercel.oidc import get_vercel_oidc_token_sync
+        a.KEY=get_vercel_oidc_token_sync()
+    error=''
+    try:
+        for _ in range(3):
+            if time.time()-start>155:break
+            if c.execute("select 1 from items where state='review' limit 1").fetchone():a.review(c)
+            elif not a.screen(c):break
+    except Exception as e:
+        error=type(e).__name__+' '+str(getattr(e,'code',''))
+    with c:
+        c.execute("create table if not exists runs(at,model,error)")
+        c.execute("insert into runs values(?,?,?)",(start,a.MODEL,error))
+    a.schedule(c)
+    for _ in range(6):
+        if not c.execute('select 1 from outbox').fetchone():break
+        a.deliver(c)
+        time.sleep(1)
+    save(c,'monitor')
+    pub=collect.db()
+    with pub:
+        for row in c.execute("select * from items where state='included'"):
+            pub.execute('insert into items values('+','.join('?' for _ in row)+')',tuple(row))
+    save(pub,'published')
+    return status(c)
+
+def status(c):
+    try:run=c.execute('select * from runs order by at desc limit 1').fetchone()
+    except sqlite3.OperationalError:run=None
+    ok=c.execute("select count(*) from health where error=''").fetchone()[0]
+    pending=c.execute("select count(*) from items where state in ('pending','review')").fetchone()[0]
+    held=c.execute("select count(*) from items where state='held'").fetchone()[0]
+    published=c.execute("select count(*) from items where state='included'").fetchone()[0]
+    last=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(run['at'])) if run else 'no completed scan'
+    analyst=(run['error'] or 'no error on last scan') if run else 'waiting'
+    return f'Last scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

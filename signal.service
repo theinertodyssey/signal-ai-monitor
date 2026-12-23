@@ -1,0 +1,15 @@
+[Unit]
+Description=Signal AI monitor
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Signal
+ExecStart=/bin/sh %h/Signal/run-local.sh
+EnvironmentFile=-%h/.config/signal.env
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,10 @@
+*.sqlite*
+__pycache__/
+.env
+
+.vercel/
+.env*
+*.pem
+*.jsonl
+.venv/
+.vercel

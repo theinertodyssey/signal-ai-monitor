@@ -1,0 +1,7 @@
+.env*
+*.sqlite*
+*.zip
+__pycache__
+.git
+*.pem
+test_*.py

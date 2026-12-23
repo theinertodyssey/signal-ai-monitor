@@ -1,0 +1,35 @@
+OpenAI	lab	https://openai.com/news/rss.xml
+DeepMind	lab	https://deepmind.google/blog/rss.xml
+Hugging Face	lab	https://huggingface.co/blog/feed.xml
+Microsoft Research	lab	https://www.microsoft.com/en-us/research/feed/
+NVIDIA	lab	https://blogs.nvidia.com/feed/
+arXiv AI	preprint	https://rss.arxiv.org/rss/cs.AI
+arXiv ML	preprint	https://rss.arxiv.org/rss/cs.LG
+Nature	journal	https://www.nature.com/nature.rss
+Science	journal	https://www.science.org/rss/news_current.xml
+Alignment Forum	discussion	https://www.alignmentforum.org/feed.xml
+SWE-bench	release	https://github.com/SWE-bench/SWE-bench/releases.atom
+Anthropic	lab	https://www.anthropic.com/news
+Mistral	lab	https://mistral.ai/news
+xAI	lab	https://x.ai/news
+Meta	lab	https://ai.meta.com/blog/
+METR	evaluator	https://metr.org/blog/
+ARC blog	evaluator	https://arcprize.org/blog
+Apollo	evaluator	https://www.apolloresearch.ai/blog
+UK AI Security Institute	evaluator	https://www.aisi.gov.uk/blog
+MIT Technology Review	press	https://www.technologyreview.com/topic/artificial-intelligence/feed
+arXiv computation	preprint	https://rss.arxiv.org/rss/cs.CL
+arXiv science	preprint	https://rss.arxiv.org/rss/physics.comp-ph
+arXiv maths	preprint	https://rss.arxiv.org/rss/math.NT
+Google News	discussion	https://news.google.com/rss/search?q=%22AI%22+%28DeepSeek+OR+Anthropic+OR+xAI+OR+OpenAI+OR+%22SWE-bench%22+OR+%22GPQA%22+OR+%22Humanity%27s+Last+Exam%22%29+when:1d&hl=en-US&gl=US&ceid=US:en
+Policy leads	discussion	https://news.google.com/rss/search?q=%22artificial+intelligence%22+%28regulation+OR+export+OR+legislation+OR+datacenter%29+when:1d&hl=en-US&gl=US&ceid=US:en
+Science leads	discussion	https://news.google.com/rss/search?q=%22AI%22+%28theorem+OR+conjecture+OR+discovery+OR+%22millennium+prize%22%29+when:1d&hl=en-US&gl=US&ceid=US:en
+arXiv vision	preprint	https://rss.arxiv.org/rss/cs.CV
+arXiv multi-agent	preprint	https://rss.arxiv.org/rss/cs.MA
+arXiv biology	preprint	https://rss.arxiv.org/rss/q-bio.BM
+Latent Space	discussion	https://www.latent.space/feed
+Interconnects	discussion	https://www.interconnects.ai/feed
+Clay Mathematics Institute	evaluator	https://www.claymath.org/news/
+Anthropic Research	lab	https://www.anthropic.com/research
+OpenAI Alignment	lab	https://alignment.openai.com/rss.xml
+Quanta	press	https://www.quantamagazine.org/feed/
