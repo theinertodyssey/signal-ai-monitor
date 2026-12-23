@@ -21,7 +21,12 @@ class handler(BaseHTTPRequestHandler):
                 with c:cloud.backfill(c)
                 self.reply(app.render(c,parse_qs(urlsplit(self.path).query),public=True).replace('<header>','<p>Live sync unavailable. Showing reviewed history.</p><header>'))
                 return
-            self.reply(app.render(c,parse_qs(urlsplit(self.path).query),public=True))
+            html=app.render(c,parse_qs(urlsplit(self.path).query),public=True)
+            try:coverage=c.execute('select * from coverage').fetchone()
+            except cloud.sqlite3.OperationalError:coverage=None
+            if coverage and coverage['error']:
+                html=html.replace('<header>','<p class=why>Automated review is paused. Showing previously reviewed events. Last scan '+app.date(coverage['checked'])+' UTC.</p><header>')
+            self.reply(html)
         except ValueError:self.reply('Invalid date or page',400)
     def do_POST(self):
         key=os.getenv('SIGNAL_SECRET')

@@ -74,6 +74,12 @@ def backfill(c):
         'The test checks functional equivalence after translation. Generating syntactically valid code alone is insufficient.',
         'Migration is expensive because a rewrite can silently change behavior. A stronger translator could shift engineering work toward checking edge cases and integration.',
         'The result covers a benchmark suite. It does not establish safe migration of an entire production system or the same reliability on private code.')
+    add('2026-12-08','Science','Anthropic','https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data','anthropic-dwarf-planet-candidate','Research observation',
+        'Claude helps find a dwarf planet candidate in archival telescope images',
+        'A search directed by Claude identified an object beyond Neptune in existing images. A separate MIT-led search found the same object independently.',
+        'Claude helped choose a region of the sky to search. Combining observations from the teams improved the orbital estimate.',
+        'The interesting result is that an AI system helped decide where scientists should look in an archive that others had already explored.',
+        'The object is a candidate. Independent detection supports its existence, but does not establish how often AI-directed searches outperform astronomers.')
     add('2026-10-15','Models','Hugging Face','https://huggingface.co/blog/meta-muse-spark-open','meta-muse-spark-open','Open weights',
         'Meta releases the weights of Muse Spark Open',
         'Meta made an 816-billion-parameter model designed for long agent tasks available for download.',

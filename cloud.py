@@ -34,6 +34,11 @@ def run():
         c.execute("delete from items where state!='included' and seen<?",(start-86400*10,))
         c.execute("delete from calls where at<?",(start-86400*7,))
         c.execute("update items set state='excluded',reason='Low relevance for frontier review' where state='pending' and priority<3 and kind='preprint'")
+    import ranking
+    try:
+        print('MiniLM candidates ranked',ranking.rank(c),flush=True)
+    except Exception as e:
+        print('Ranking failure',type(e).__name__,flush=True)
     if not os.getenv('GROQ_API_KEY'):
         from vercel.oidc import get_vercel_oidc_token_sync
         a.KEY=get_vercel_oidc_token_sync()
@@ -59,6 +64,8 @@ def run():
     with pub:
         for row in c.execute("select * from items where state='included'"):
             pub.execute('insert into items values('+','.join('?' for _ in row)+')',tuple(row))
+    pub.execute('create table coverage(checked,error)')
+    pub.execute('insert into coverage values(?,?)',(start,bool(error)))
     save(pub,'published')
     return status(c)
 
@@ -71,4 +78,6 @@ def status(c):
     published=c.execute("select count(*) from items where state='included'").fetchone()[0]
     last=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(run['at'])) if run else 'no completed scan'
     analyst=(run['error'] or 'no error on last scan') if run else 'waiting'
-    return f'Last scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'
+    ranked=c.execute("select count(*) from items where reason like 'Semantic review%'").fetchone()[0]
+    if run and run['error']=='HTTPError 403':analyst='Provider denied access. Publication paused.'
+    return f'MiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

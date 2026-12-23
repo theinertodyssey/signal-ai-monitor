@@ -1,1 +1,25 @@
-{"outputDirectory":"public","rewrites":[{"source":"/","destination":"/api/index"}],"functions":{"api/index.py":{"includeFiles":"sources.tsv","maxDuration":90},"api/worker.py":{"includeFiles":"sources.tsv","maxDuration":270,"experimentalTriggers":[{"type":"queue/v2beta","topic":"signal-scan"}]}}}
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/index"
+    }
+  ],
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "sources.tsv",
+      "maxDuration": 90
+    },
+    "api/worker.py": {
+      "includeFiles": "{sources.tsv,weights/**}",
+      "maxDuration": 270,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "signal-scan"
+        }
+      ]
+    }
+  }
+}
