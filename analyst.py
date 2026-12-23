@@ -5,6 +5,27 @@ ENDPOINT=os.getenv('ANALYST_URL','https://api.openai.com/v1/chat/completions')
 LOCAL=ENDPOINT.startswith('http://127.0.0.1:11434/')
 KEY=os.getenv('OPENAI_API_KEY','')
 MODEL=os.getenv('MODEL','gpt-5.4-mini')
+GROQ=ENDPOINT=='https://api.groq.com/openai/v1/chat/completions'
+def groq_request(c,payload):
+    payload.update(reasoning_effort='low',include_reasoning=False,max_completion_tokens=1900)
+    c.execute('create table if not exists usage_log(at integer,tokens integer)')
+    now=int(time.time())
+    with c:
+        c.execute('delete from usage_log where at<?',(now-86400,))
+        spent=c.execute('select coalesce(sum(tokens),0) from usage_log').fetchone()[0]
+        if spent+8000>185000:raise RuntimeError('Daily token budget exhausted')
+        recent=c.execute('select at from usage_log where at>? order by at desc limit 1',(now-61,)).fetchone()
+    if recent:time.sleep(max(0,recent[0]+61-time.time()))
+    with c:
+        row=c.execute('insert into usage_log values(?,8000)',(int(time.time()),)).lastrowid
+    request=Request(ENDPOINT,json.dumps(payload).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+KEY,'User-Agent':'Signal/1.0'})
+    with urlopen(request,timeout=32) as response:
+        answer=json.load(response)
+    used=int(answer['usage']['total_tokens'])
+    with c:c.execute('update usage_log set tokens=? where rowid=?',(used,row))
+    print('Groq completion',MODEL,used,'tokens',flush=True)
+    return answer
+
 def enabled():
     return bool(KEY or os.getenv('ANALYST_URL'))
 
@@ -21,7 +42,7 @@ def ask(c,prompt,data):
             r=json.loads(fetch('http://127.0.0.1:11434/api/chat',dict(model=MODEL,messages=payload['messages'],format='json',think=False,stream=False,options=dict(temperature=0,num_predict=1300)),timeout=300))
             result=json.loads(r['message']['content'])
         else:
-            r=json.loads(fetch(ENDPOINT,payload,{'Authorization':'Bearer '+KEY} if KEY else {},120))
+            r=groq_request(c,payload) if GROQ else json.loads(fetch(ENDPOINT,payload,{'Authorization':'Bearer '+KEY} if KEY else {},120))
             result=json.loads(r['choices'][0]['message']['content'])
         with c:c.execute("update calls set error='' where rowid=?",(i,))
         return result
@@ -39,7 +60,7 @@ def screen(c):
     rows=c.execute("select * from items where state='pending' order by attempts,priority desc, seen desc limit ?",(int(os.getenv('BATCH_SIZE','8' if LOCAL else '24')),)).fetchall()
     if not rows:return False
     with c:c.executemany("update items set attempts=attempts+1 where id=?",[(r['id'],) for r in rows])
-    out=ask(c,SCREEN,[[r['id'],r['source'],r['title'],r['body'][:480]] for r in rows])['rows']
+    out=ask(c,SCREEN,[[r['id'],r['source'],r['title'],r['body'][:320 if GROQ else 480]] for r in rows])['rows']
     if sorted(i for i,b,s in out)!=sorted(r['id'] for r in rows):raise ValueError('Missing screening decisions')
     with c:
         for i,b,s in out:
@@ -122,7 +143,7 @@ def review(c):
             try:body+=' '+' '.join(page(fetch(t['url'])).words)
             except Exception:pass
         docs[t['id']]=dict(id=t['id'],title=t['title'],source=t['source'],kind=t['kind'],url=t['url'],published=t['published'],text=' '.join(body.split())[:5500 if t==r else 1800],state=t['state'])
-    if LOCAL:
+    if LOCAL or GROQ:
         docs=dict(list(docs.items())[:3])
         for j,doc in enumerate(docs.values()):doc['text']=doc['text'][:2600 if not j else 950]
     if r['kind'] in ('discussion','press'):
@@ -133,7 +154,7 @@ def review(c):
         return True
     prior=[json.loads(x[0])['event'] for x in c.execute("select analysis from items where state='included' order by decided desc limit 80")]
     with c:c.execute("update items set attempts=attempts+1 where id=?",(r['id'],))
-    a=ask(c,JUDGE,dict(records=list(docs.values()),previous_events=prior[:8] if LOCAL else prior))
+    a=ask(c,JUDGE,dict(records=list(docs.values()),previous_events=prior[:12] if LOCAL or GROQ else prior))
     try:state,why=gate(c,r,a,docs)
     except (TypeError,KeyError,ValueError,AttributeError):
         state,why='held','Malformed analyst response'
@@ -196,7 +217,7 @@ def report(c,key,end,weekly):
         counts=collections.Counter(x['topic'] for x in rows)
         parts.append('Included events by topic — '+', '.join(f'{k} ({v})' for k,v in counts.items()))
         try:
-            synthesis=ask(c,'Return {"summary":"..."} with concise weekly analysis of patterns, contradictory evidence, unresolved questions and research directions. Cite event numbers [1] etc. Avoid inferring trends from sparse evidence.',[[i,format_item(json.loads(x['analysis']))[:1300]] for i,x in enumerate(rows[:5 if LOCAL else 50],1)])['summary']
+            synthesis=ask(c,'Return {"summary":"..."} with concise weekly analysis of patterns, contradictory evidence, unresolved questions and research directions. Cite event numbers [1] etc. Avoid inferring trends from sparse evidence.',[[i,format_item(json.loads(x['analysis']))[:1300]] for i,x in enumerate(rows[:5 if LOCAL or GROQ else 50],1)])['summary']
             parts.append(synthesis)
         except Exception:parts.append('Weekly synthesis unavailable.')
     parts.extend(f'[{i}] '+dt.datetime.fromtimestamp(x['published'] or x['seen'],dt.timezone.utc).strftime('%d %b %Y · %H:%M UTC')+(' · collected' if not x['published'] else '')+'\n'+format_item(json.loads(x['analysis'])) for i,x in enumerate(rows,1))

@@ -1,8 +1,8 @@
 """Production state. Keep the raw candidate database private and separate from the published projection."""
 import gzip,os,time,json,sqlite3
 os.environ['DATABASE']=':memory:'
-os.environ['CALL_LIMIT']='70'
-os.environ['BATCH_SIZE']='16'
+os.environ['CALL_LIMIT']='80'
+os.environ['BATCH_SIZE']='14'
 if os.getenv('GROQ_API_KEY'):
     os.environ.update(OPENAI_API_KEY=os.environ['GROQ_API_KEY'],ANALYST_URL='https://api.groq.com/openai/v1/chat/completions',MODEL='openai/gpt-oss-120b')
 else:
@@ -43,17 +43,17 @@ def run():
         from vercel.oidc import get_vercel_oidc_token_sync
         a.KEY=get_vercel_oidc_token_sync()
     error=''
+    before=c.execute('select count(*) from calls').fetchone()[0]
     try:
-        for _ in range(3):
-            if time.time()-start>155:break
-            if c.execute("select 1 from items where state='review' limit 1").fetchone():a.review(c)
-            elif not a.screen(c):break
+        a.screen(c)
+        if time.time()-start<90:a.review(c)
+        print('Completed analysis calls',c.execute('select count(*) from calls').fetchone()[0]-before,flush=True)
     except Exception as e:
         error=type(e).__name__+' '+str(getattr(e,'code',''))
     with c:
         c.execute("create table if not exists runs(at,model,error)")
         c.execute("insert into runs values(?,?,?)",(start,a.MODEL,error))
-    if not error:a.schedule(c)
+    if not error and time.time()-start<155:a.schedule(c)
     print('Cloud scan',status(c),flush=True)
     for _ in range(6):
         if not c.execute('select 1 from outbox').fetchone():break
@@ -79,5 +79,6 @@ def status(c):
     last=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(run['at'])) if run else 'no completed scan'
     analyst=(run['error'] or 'no error on last scan') if run else 'waiting'
     ranked=c.execute("select count(*) from items where reason like 'Semantic review%'").fetchone()[0]
+    if run and run['error']=='HTTPError 429':analyst='Free quota reached. Retrying next scan.'
     if run and run['error']=='HTTPError 403':analyst='Provider denied access. Publication paused.'
     return f'MiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

@@ -27,3 +27,19 @@ class Production(unittest.TestCase):
             self.assertNotIn('Telegram',page)
             self.assertNotIn('awaiting review',page)
             self.assertNotIn('view=Sources',page)
+
+class GroqBudget(unittest.TestCase):
+    @patch.dict(os.environ,{'DATABASE':':memory:'})
+    def test_quota_and_pacing(self):
+        import analyst
+        from io import BytesIO
+        c=db()
+        self.addCleanup(c.close)
+        with patch.object(analyst,'KEY','dummy'),patch.object(analyst,'ENDPOINT','https://example.test'),patch.object(analyst,'urlopen',side_effect=[BytesIO(b'{"usage":{"total_tokens":112}}'),BytesIO(b'{"usage":{"total_tokens":210}}')]) as send,patch.object(analyst.time,'sleep') as pause:
+            analyst.groq_request(c,{})
+            analyst.groq_request(c,{})
+            self.assertEqual(c.execute('select sum(tokens) from usage_log').fetchone()[0],322)
+            self.assertTrue(pause.called)
+            c.execute('update usage_log set tokens=95000')
+            with self.assertRaises(RuntimeError):analyst.groq_request(c,{})
+            self.assertEqual(send.call_count,2)
