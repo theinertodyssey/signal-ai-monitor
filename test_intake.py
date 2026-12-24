@@ -68,3 +68,10 @@ class Intake(unittest.TestCase):
         with self.assertRaises(ValueError):passages.resolve(item,{4:['other group']})
         passages.resolve(item,{7:['Exact evidence']})
         self.assertEqual(item['evidence'],[[7,'Exact evidence','preliminary']])
+    def test_short_decision(self):
+        import formats
+        short,long=formats.contract('reviews',[1])['json_schema']['schema']['$defs']['decision']['anyOf']
+        self.assertEqual(short['required'],['decision','why'])
+        self.assertNotIn('include',short['properties']['decision']['enum'])
+        self.assertEqual(long['properties']['decision']['enum'],['include'])
+        self.assertIn('evidence',long['required'])
