@@ -36,3 +36,16 @@ class Intake(unittest.TestCase):
         item=dict(decision='include',evidence=[[1,2,'company-reported']])
         passages.resolve(item,table)
         self.assertEqual(item['evidence'][0][1],s)
+    def test_cross_event_recovery(self):
+        self.add('Example discovery of a material property')
+        self.c.execute("update items set state='excluded',decided=unixepoch(),reason='preprint unrelated to agent behavior event'")
+        self.assertEqual(intake.recover(self.c),1)
+        self.assertEqual(intake.recover(self.c),0)
+        self.assertFalse(intake.crossed('Work unrelated to AI'))
+        def fake(c,prompt,data):
+            self.assertNotIn('Investigate ONE',prompt)
+            self.assertEqual(data['groups'][1]['primary']['id'],1)
+            return {'reviews':{'1':{'decision':'exclude','why':'not the first event'}}}
+        with patch.object(analyst,'ask',fake),patch.object(investigation,'fetch',return_value=b''):
+            with self.assertRaises(ValueError):investigation.batch(self.c)
+        self.assertEqual(self.c.execute('select state from items').fetchone()[0],'review')

@@ -22,7 +22,7 @@ class Test(unittest.TestCase):
             self.assertEqual(list(f.parse('',b))[0][:2],('https://abc.test/a','Hello'))
         self.assertTrue(list(f.parse('https://example.com',b'<html><a href="/blog/topic-test">Testing January 1, 2025</a></html>'))[0][3])
     def test_alert_duplicate_and_escape(self):
-        with patch.object(a,'ask',side_effect=[self.result,{'publish':True,'reason':'verified consequence'},self.result]):
+        with patch.object(a,'fetch',return_value=b'<html></html>'),patch.object(a,'ask',side_effect=[self.result,{'publish':True,'reason':'verified consequence'},self.result]):
             a.review(self.c)
             a.review(self.c)
         self.assertEqual([r[0] for r in self.c.execute('select state from items order by id')],['included','duplicate'])

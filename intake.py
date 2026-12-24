@@ -30,6 +30,7 @@ def article_date(url):
 
 def maintain(c):
     now=int(time.time())
+    print("Recovered cross-event decisions",recover(c),flush=True)
     c.execute('create table if not exists date_checks(url primary key,checked)')
     c.execute("delete from date_checks where checked<?",(now-86400,))
     c.execute("update items set state='archive',reason='Outside current reporting window' where state in ('pending','review') and published>0 and published<?",(now-604800,))
@@ -54,3 +55,11 @@ def maintain(c):
             if pub<now-604800 or pub>now+3600:
                 c.execute("update items set state='archive',reason='Original publication outside reporting window' where id=?",(r['id'],))
     return len(rows)
+
+def crossed(reason):
+    return bool(re.search(r'\bunrelated to (?!ai\b|artificial intelligence\b)|\b(?:not|isn.t) (?:about |part of )?(?:the )?(?:first|primary|main|target|same|other) (?:event|story|record|article|group|topic)|\b(?:different|separate) (?:event|story) (?:than|from)|\bnot (?:related|relevant) to (?:the )?(?:first|main|other|primary)',reason,re.I))
+
+def recover(c):
+    bad=[(i,) for i,s in c.execute("""select id,reason from items where state in ('excluded','held','duplicate') and decided>0 and kind not in ('discussion','press')""") if crossed(s or '')]
+    c.executemany("update items set state='review',reason='Reassess independently after batch mismatch',priority=max(priority,15),attempts=0 where id=?",bad)
+    return len(bad)

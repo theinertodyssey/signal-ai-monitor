@@ -32,6 +32,8 @@ def batch(c,dated=False):
     rows=c.execute("select * from items where state='review' and kind not in ('discussion','press')"+eligible+" order by (priority>=12 and attempts<3) desc,priority desc,(kind in ('lab','evaluator')) desc,attempts,published desc,seen desc limit 3").fetchall()
     old=c.execute("select * from items where state='review' and kind not in ('discussion','press')"+eligible+" order by (reason='Retry incomplete review' and attempts<=2) desc,attempts,seen,id limit 4").fetchall()
     rows=list({r['id']:r for r in rows+old}.values())[:4]
+    retry=next((r for r in rows if r['reason']=='Retry incomplete review' and r['attempts']<=2),None)
+    if retry:rows=[retry]
     if not rows:return 0
     groups={}
     for r in rows:
@@ -42,11 +44,15 @@ def batch(c,dated=False):
     packets={i:{t['id']:dict(docs[t['id']],text=docs[t['id']]['text'][:1400 if t['id']==i else 600]) for t in g} for i,g in groups.items()}
     prior=[json.loads(t[0])['headline'] for t in c.execute("select analysis from items where state='included' order by decided desc limit 18")]
     prepared={i:passages.prepare(docs) for i,docs in packets.items()}
-    rubric=a.JUDGE.replace('a short exact quote','a passage number').replace('"verbatim excerpt of 35-220 characters"','passage_number')
-    prompt=rubric+""" Apply that rubric separately to EACH group. Return only {"reviews":{"<group id>":{...decision object...}}}. Use only records within that group. Never infer verification from venue. For independent replication quote the evaluator's own measurement. Keep each field under 24 words."""
+    prompt="""You are evaluating a queue of UNRELATED AI news stories. Each keyed assignment is a separate editorial decision. No first story or shared topic exists. Never reject a story for being unrelated to a different assignment. Only compare with published headlines to detect repeated coverage.
+Return {"reviews":{"<assignment id>":{"decision":"exclude","why":"specific limitation of this story"}}} with one object for every assignment. Each assignment has a primary source and possibly context. An include requires these additional keys:
+impact (integer 4 for material or 5 for exceptional), event (unique actor-object-version slug), headline, who, when, what, new, matters, limits, class, evidence.
+Class is unusual, preliminary, announcement, incremental, breakthrough or disputed. Directly documented surprising agent behaviour can qualify on its own. A major capability, safety, scientific, infrastructure or policy change must explain the prior limit and demonstrated difference. Keep demonstrations distinct from deployment and proposed proofs distinct from acceptance. Never claim a proof was accepted. Reject opinions, narrow results, minor gains and unsupported extrapolation. Ask whether benchmark results control for cost, harness and contamination.
+Evidence labels: company-reported for a lab, preliminary for preprints, demonstration, disputed or independently verified. Only breakthrough or incremental classifications require replication. To claim independent verification, both sources must contain the exact subject (versioned model), test, protocol and numeric result with units. Include these fields in claim and repeat subject, test and result in what or new.
+Use concise English under 24 words per field. Ground every factual statement in its own cited passages. No URLs. No quota."""
     with c:c.executemany('update items set attempts=attempts+1 where id=?',[(i,) for i in groups])
     prompt+=" Required keys in reviews: "+", ".join(str(i) for i in groups)+". Every include needs a full object and evidence triples [record_id, integer_passage_number, label]. Cite only passages directly supporting the claim. Report consequential first-party observations as preliminary or unusual with attribution, without claiming replication. An independent measurement is mandatory for breakthrough status. If previous events cover this episode, mark duplicate unless a materially new finding is documented. For hold/exclude/duplicate give only decision and why."
-    results=a.ask(c,prompt,dict(groups={i:d[0] for i,d in prepared.items()},previous=prior))['reviews']
+    results=a.ask(c,prompt,dict(groups={i:dict(primary=d[0][0],context=d[0][1:]) for i,d in prepared.items()},published_headlines=prior))['reviews']
     checks={}
     def save(i,state,why,item):
         item['alert']=state=='included' and item.get('alert',False)
@@ -59,6 +65,7 @@ def batch(c,dated=False):
     for i,group in groups.items():
         item=results.get(str(i))
         if not isinstance(item,dict):continue
+        if intake.crossed(str(item.get('why',''))):continue
         try:
             passages.resolve(item,prepared[i][1])
             state,why=a.gate(c,group[0],item,packets[i])
