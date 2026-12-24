@@ -14,9 +14,15 @@ def document(t):
     if target:
         try:
             words=' '.join(page(fetch(target,timeout=6)).words)
+            if u.hostname=='arxiv.org':
+                # Select actual result and limitation passages across the paper without joining unrelated spans.
+                passages=list(re.finditer(r'(?i)\b(?:we (?:find|show|observe|demonstrate)|our results|limitations include|we caution)\b[^.]{55,280}\.',words))
+                if passages:
+                    selected=max(passages,key=lambda m:len(a.terms(t['title'])&a.terms(m[0])))
+                    body=body[:560]+' […] '+selected[0]
             if len(body)<500:body+=' '+words[:1600]
             match=re.search(r'\b(?:limitations|conclusions|results)\b.{150,480}',words,re.I)
-            if match:body=body[:900]+' '+match[0]
+            if match:body=body[:900]+' […] '+match[0]
         except Exception:pass
     return dict(id=t['id'],source=t['source'],title=t['title'][:180],published=t['published'],url=t['url'],kind=t['kind'],text=' '.join(body.split())[:1400])
 
@@ -42,6 +48,9 @@ def batch(c):
         item['alert']=state=='included' and item.get('alert',False)
         with c:
             c.execute('update items set state=?,reason=?,analysis=?,decided=? where id=?',(state,why,json.dumps(item),int(time.time()),i))
+            from feedback import schema
+            schema(c)
+            c.execute("insert or replace into claim_log values(?,?,?,?,?)",(groups[i][0]['url'],time.time(),state,why,json.dumps(item.get('refs',[]))))
             if item['alert']:a.queue(c,'Exceptional AI development\n'+a.format_item(item))
     for i,group in groups.items():
         item=results.get(str(i))

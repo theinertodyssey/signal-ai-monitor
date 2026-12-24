@@ -36,9 +36,22 @@ def run():
         c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
     editorial.consolidate(c)
     errors=[]
-    import ranking
+    import ranking,feedback,discovery
     try:
-        print('MiniLM candidates ranked',ranking.rank(c),flush=True)
+        with c:
+            print("Follow-up searches",discovery.discover(c),flush=True)
+            discovery.primary(c)
+    except Exception as e:errors.append('Discovery '+type(e).__name__)
+    feedback.schema(c)
+    try:
+        with c:
+            feedback.ingest(c)
+            feedback.follow(c)
+    except Exception as e:
+        errors.append('Feedback sync '+type(e).__name__)
+
+    try:
+        print('Signal-1 candidates compared',ranking.rank(c),flush=True)
     except Exception as e:
         errors.append('Ranking unavailable')
         print('Ranking failure',type(e).__name__,flush=True)
@@ -94,6 +107,9 @@ def run():
             pub.execute("insert into watch values(?,?,?,?)",(r['title'],r['source'],r['url'],r['published'] or r['seen']))
     pub.execute('create table pipeline(screening,investigating,oldest,feeds,automatic)')
     pub.execute('insert into pipeline values(?,?,?,?,?)',(*c.execute("select count(*) filter(where state='pending'),count(*) filter(where state='review'),min(seen) from items where state in ('pending','review')").fetchone(),c.execute("select count(*) from health where error=''").fetchone()[0],c.execute("select count(*) from items where state='included' and json_extract(analysis,'$.why')!=?",('Selected for the historical timeline after source review.',)).fetchone()[0]))
+    if c.execute("select 1 from sqlite_master where name='comparisons'").fetchone():
+        pub.execute('create table comparison(total,disagree)')
+        pub.execute('insert into comparison values(?,?)',tuple(c.execute('select count(*),coalesce(sum((v2>=0.5)!=(signal1>=0.5)),0) from comparisons').fetchone()))
     save(pub,'published')
     return status(c)
 
@@ -111,4 +127,4 @@ def status(c):
     if run and 'HTTPError 403' in run['error']:analyst='Provider denied access. Publication paused.'
     auto=c.execute("select count(*) from items where state='included' and json_extract(analysis,'$.why')!=?",('Selected for the historical timeline after source review.',)).fetchone()[0]
     failed=', '.join(r[0] for r in c.execute("select name from health where error!=''"))
-    return f'Automatic publications · {auto}\nHistorical entries · {published-auto}\nFeeds unavailable · {failed or "none"}\nMiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'
+    return f'Signal v3 · Signal-1 shadow scoring\nAutomatic publications · {auto}\nHistorical entries · {published-auto}\nFeeds unavailable · {failed or "none"}\nMiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

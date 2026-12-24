@@ -1,10 +1,28 @@
-# Signal v2
+# Signal v3
+
+[Live dashboard](https://signal-ai-monitor-peach.vercel.app/) · [System health](https://signal-ai-monitor-peach.vercel.app/?view=System)
+
+## Signal-1 and v2
+
+Signal-1 is a title classifier running on the scheduled worker with a frozen quantised MiniLM encoder. It needs no inference API for scoring. Both classifiers score the same live leads. Signal-1 stays in shadow mode because its average precision fell from 0.335 to 0.325 on the new headline test. With identical priority overrides, recall improved from 26/34 to 27/34 and false positives fell from 54 to 50. The comparison page counts raw threshold disagreements. Only v2 governs model priority in this release. No automatic promotion.
+
+The frozen run used 22,076 examples, including 208 seed labels and 21,868 weak labels from title rules. Only 438 were marked positive. Rule negatives may include important stories. We selected the linear head over a 24-unit neural head on a deterministic validation split before testing. The 152 held-out news titles from nine sources were labelled by the same assistant building this pipeline. Labels mean worth investigating. They do not measure publication quality. A separate OpenAlex proxy used 1,114 unique usable titles from 1,400 records sampled across several topic/year groups. The positive class is the highest citation decile within each original group. Signal-1 recalled just 10 of 99 vs 44 for v2 at 0.5. Citation counts measure attention and can reward older or controversial work. Exact normalised title prefixes were excluded from training. Related events may remain.
+
+Run python3 fetch_model.py after installing requirements.txt. Unpack the separate local Signal-1-training.zip into a data directory. Run OPENBLAS_NUM_THREADS=1 python3 fit_signal.py DATA_DIR and python3 compare.py DATA_DIR. The archive contains cached embeddings and title metadata. evaluation/corpus.json pins the input files by digest. For refreshed data the collection scripts can rebuild candidate caches, but live APIs change. Freeze a new manifest and new untouched test set before selecting another model. Keep raw caches and all user feedback outside public releases. Run python3 -m unittest before deploying. Results are saved in evaluation/v3-results.json.
+
+## Owner controls
+
+Open a story’s feedback link in the dashboard or send /feedback followed by an event number. Select the numbered command in the paired private chat. /history followed by the number lists v3 assessment changes. Votes are stored in private Blob storage, checked roughly every six hours and applied only by the scheduled worker. Four distinct ratings enable a small private preference adjustment for similar new leads. Track and investigate prioritise related coverage. A misleading flag records disagreement for review. Ratings cannot publish, retract or bypass evidence checks. Changing the global model still requires an offline benchmark.
+
+Targeted searches use terms from public headlines. Press and social links remain leads. The worker searches for matching arXiv papers and selects excerpts from available HTML. Coverage is partial. Matching a quantified result requires the versioned subject, test, protocol and result in both quotations, plus known distinct organisations and a first-person external test. This can miss valid replications and cannot rule out undisclosed dependence. The claim log records assessments by source URL. No automatic mathematical proof certification.
+
+## Existing production workflow
 
 Intelligence shows reviewed stories from seven days. Archive groups reviewed stories by date. Watchlist isolates sourced exceptional claims missing confirmation. System shows the queue and feed counts. The queue contains leads, not approved stories. Only the owner can query private decisions in Telegram.
 
 Production uses one hourly worker. Allow for scheduling delay and retries. A screen handles up to 96 leads. Up to four investigations share a request with one slot for older leads. Three optional extra batches per rolling day can reduce backlog or retry missing decisions. GPT-OSS 20B screens, GPT-OSS 120B investigates and Qwen checks proposed stories on the same provider. Disagreement can prevent publication. Model agreement never establishes independence. The controller caps calls at 80 per rolling day and reserves tokens per model. Keep the provider on its free plan. A free quota cannot guarantee delivery latency.
 
-Run python3 -m pip install -r requirements.txt then python3 fetch_model.py, python3 train.py, python3 evaluate.py and python3 -m unittest. The repository includes the trained classifier. Labels are editorial judgments about whether to investigate a headline. The 208 training examples include 30 synthetic headlines. The 31-title publisher holdout exposed missed evaluations and motivated extra rules. The separate 30-title UK AISI set tests promotion by those rules or the classifier. One author labeled both sets. Neither measures publication accuracy. See evaluation/ for all results.
+Run python3 -m pip install -r requirements.txt then python3 fetch_model.py, python3 train.py, python3 evaluate.py and python3 -m unittest. The repository includes both trained classifiers. The following describes the original v2 tests. Labels are editorial judgments about whether to investigate a headline. The 208 training examples include 30 synthetic headlines. The 31-title publisher holdout exposed missed evaluations and motivated extra rules. The separate 30-title UK AISI set tests promotion by those rules or the classifier. One author labeled both sets. Neither measures publication accuracy. See evaluation/ for all results.
 
 Source URLs and kinds are in sources.tsv. Discovery uses RSS, HTML and public metadata APIs. arXiv HTML excerpts are best effort. No proof verification, comprehensive web coverage or direct social accounts. Related titles are hints. Domain mapping is conservative but cannot identify undisclosed affiliations. Monitor queue age, failed feeds, daily quota and provider changes. The local mode below is a legacy single-review alternative.
 

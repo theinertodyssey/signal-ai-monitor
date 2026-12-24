@@ -93,6 +93,7 @@ def related(c,r):
 
 JUDGE="""Investigate ONE event, the first record. Other records may be unrelated. Compare previous decisions.
 Require a specific previous limit, what changed, and who is substantially affected. Preserve documented surprising agent behavior even without economic impact. A consequential training constitution, research access enabling new results, major proof claim or new mode of human control can qualify. Reject mere commentary, tools with more features, narrow customer wins, small benchmark gains, hypothetical applications and routine papers. A model name is never enough. Use preliminary for scientific claims before acceptance. Cite evidence with numeric id and a short exact quote. For labs use company-reported.
+Only use independently verified for a quantified result. Include claim with subject (versioned model), test, protocol and result (number with % or units), all verbatim in BOTH excerpts. Include subject, test and result in what or new. Do not claim a proof has been accepted.
 Use no quota. Reject promotional, unsupported and routine items. Challenge popular narratives.
 Distinguish simulations from deployment, demo from replication, proof claim from accepted proof.
 For benchmarks check baseline, harness, cost, contamination, variance and saturation. Identify missing controls.
@@ -133,7 +134,7 @@ def gate(c,r,a,docs):
             start=plain(d['text']).find(plain(q))
             if start>=0:q=d['text'][start:start+len(q)]
         if isinstance(q,str) and len(q)>220 and q in d['text']:q=q[:220].rsplit(' ',1)[0]
-        if label not in labels or not 35<=len(q)<=220 or q not in d['text']:return 'held','Evidence excerpt failed validation'
+        if label not in labels or '[…]' in q or not 35<=len(q)<=220 or q not in d['text']:return 'held','Evidence excerpt failed validation'
         if label=='peer-reviewed' and (d['kind']!='journal' or not re.search(r'peer review information|this (?:article|paper) (?:was|has been) peer.reviewed',d['text'],re.I)):return 'held','Article-level peer review evidence missing'
         if label=='company-reported' and d['kind']!='lab':return 'held','Company source missing' 
         if label=='independently verified' and d['kind'] not in ('evaluator','journal','preprint'):return 'held','Independence unclear'
@@ -142,8 +143,10 @@ def gate(c,r,a,docs):
     valid=[x for x in refs if x['kind'] not in ('discussion','press') and x['label']!='unverified']
     if not any(x['id']==r['id'] for x in valid):return 'held','Find original source before publication'
 
-    from provenance import corroborated
-    independent=corroborated(valid)
+    from provenance import matched
+    independent=matched(valid,a.get('claim'))
+    if independent and not all(v.casefold() in (a['what']+' '+a['new']).casefold() for v in [a['claim'][k] for k in ('subject','test','result')]):independent=False
+    if not independent and re.search(r'independently (verified|confirmed|replicated)|proof (was |is )?accepted',a['headline']+' '+a['what'],re.I):return 'held','Independent corroboration missing'
     if a['class']=='incremental' and not independent:return 'held','Incremental results require corroboration'
     if a['class']=='unusual' and all(x['kind']=='release' for x in valid):return 'held','Needs behavioral evidence'
     if not independent and (a['class']=='breakthrough' or any(x['label']=='independently verified' for x in refs)):return 'held','Independent corroboration missing'

@@ -44,10 +44,13 @@ def render(c,args,public=False):
     body=''
     tables={r[0] for r in c.execute("select name from sqlite_master where type='table'")}
     if view=='System':
-        body='<p>Waiting for the first v2 scan.</p>'
+        body='<p>Waiting for the first v3 scan.</p>'
         if 'pipeline' in tables:
             screen,review,oldest,feeds,automatic=c.execute('select * from pipeline').fetchone()
-            body=f'<article><small>Discovery</small><h3>{feeds} of {len(sources())} sources responding</h3>Reddit and X links come from a digest. No direct account access.</article><article><small>Review queue</small><h3>{screen} leads to screen · {review} investigations</h3>Oldest queued lead · {date(oldest) if oldest else "none"}<p>MiniLM ranks headlines. GPT-OSS screens and investigates. Qwen checks proposed stories against the evidence.</p></article><article><small>Published</small><h3>{automatic} automated · {stats.get("included",0)-automatic} historical</h3></article>'
+            body=f'<article><small>Discovery</small><h3>{feeds} of {len(sources())} sources responding</h3>Reddit and X links come from a digest. No direct account access.</article><article><small>Review queue</small><h3>{screen} leads to screen · {review} investigations</h3>Oldest queued lead · {date(oldest) if oldest else "none"}<p>MiniLM ranks headlines. Signal-1 runs in shadow mode. GPT-OSS screens and investigates. Qwen checks proposed stories against the evidence.</p></article><article><small>Published</small><h3>{automatic} automated · {stats.get("included",0)-automatic} historical</h3></article>'
+        if 'comparison' in tables:
+            n,d=c.execute('select * from comparison').fetchone()
+            body+=f'<article><small>Signal-1 · live comparison</small><h3>{n:,} leads scored · {d:,} disagreements</h3>Over the past 30 days. V2 still sets the order. These counts compare classifiers, not publication decisions.</article>'
     elif view=='Watchlist':
         if 'watch' in tables:
             for title,source,url,when in c.execute('select * from watch order by observed desc'):
@@ -87,7 +90,9 @@ def render(c,args,public=False):
                 body+='<blockquote>'+link(ref['url'],ref['source'])+' · '+esc(ref['label'])
                 if ref.get('quote'):body+='<br>“'+esc(ref['quote'])+'”'
                 body+='</blockquote>'
-            body+='</details></article>'
+            body+='</details>'
+            if public:body+=f'<p><a href="https://t.me/PriyanshuSignalBot?start=feedback_{int(x["id"])}">Rate or track via bot · owner only ↗</a></p>'
+            body+='</article>'
     if not body:body='<article>No published events match this period or search.</article>'
     opts=''.join(f'<option {"selected" if topic==t else ""}>{t}</option>' for t in list(topics)+['Other'])
     from urllib.parse import urlencode
@@ -95,7 +100,7 @@ def render(c,args,public=False):
     pager=' '.join('<a href="?'+esc(urlencode(dict(view=view,q=query,topic=topic,day=day,offset=i)))+'">'+label+'</a>' for i,label in [(offset-30,'← Previous'),(offset+30,'Next →')] if i>=0 and (i<offset or body.count('<article')==30))
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Signal · AI intelligence</title>
     <style>*{{box-sizing:border-box}}body{{margin:auto;background:#f4f5f1;color:#172e2b;font:16px/1.6 system-ui;max-width:1000px;padding:3vw 4vw 10vh}}header,nav,form,.metrics{{display:flex;gap:16px;align-items:center;flex-wrap:wrap}}header{{justify-content:space-between}}small,header,.metrics{{font:12px monospace;letter-spacing:1px;text-transform:uppercase;color:#38655f}}strong{{font: bold 26px system-ui;color:#163a33}}nav{{border-bottom:1px solid #b6c3bb;margin:25px 0}}nav a{{padding:10px 0}}.on{{border-bottom:3px solid #128365}}a{{color:#116450;text-decoration:none}}a:hover{{text-decoration:underline}}h2{{margin:32px 0 8px;padding-top:12px;border-top:1px solid #bccdc3;font-size:19px}}h1,h3{{font:normal 46px/1.15 Georgia;margin:24px 0}}h3{{font-size:26px;margin:12px 0}}h3 a{{color:inherit}}article{{background:white;margin:15px 0;padding:26px;border:1px solid #dce3dc;border-radius:9px;overflow-wrap:anywhere}}.report{{white-space:pre-wrap}}input,select,button{{border:1px solid #c5d0c9;border-radius:5px;padding:12px;font:inherit;max-width:100%}}input{{flex:1}}button{{background:#154c40;color:white;cursor:pointer}}.why,blockquote{{padding:12px 16px;background:#eff5f1;border-left:3px solid #5e9982;margin:16px 0}}summary{{cursor:pointer}}details,.status{{font-size:14px;color:#536661}}.filters{{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}}.filters a{{padding:6px 14px;background:#e4ebe6;border-radius:20px}}.filters .active{{color:white;background:#154c40}}h1{{margin-bottom:6px}}nav{{gap:20px}}.status{{margin-top:8px}}article small{{line-height:1.8}}</style>
-    <header><strong>◒ Signal</strong> AI intelligence &nbsp; / &nbsp; UTC</header><nav>{nav}</nav>
+    <header><strong>◒ Signal <small>v3</small></strong> AI intelligence &nbsp; / &nbsp; UTC</header><nav>{nav}</nav>
     {f'<div class=metrics>{count}/{len(sources())} sources responding &nbsp; · &nbsp; {pending} awaiting review &nbsp; · &nbsp; {stats.get("included",0)} published</div><div class=status>{status}</div>' if view=='Sources' else ''}<h1>{'Intelligence' if view=='News' else esc(view)}</h1><p>{helptext[view]}</p>
     {'' if view in ('Sources','Watchlist','System') else f'<form>{filters}<input type=hidden name=view value="{esc(view)}"><input name=q placeholder="Search events" value="{esc(query)}">'+('' if view=='Reports' else f'<select name=topic><option value="">All topics</option>{opts}</select>')+'<button>Search</button></form>'}
     {body}{pager if view!='Sources' else ''}</html>"""

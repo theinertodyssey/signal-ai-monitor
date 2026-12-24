@@ -17,7 +17,7 @@ def answer(c,text,site):
     cmd=cmd.split('@')[0].lower().lstrip('/')
     arg=arg.strip()
     if cmd in ('start','help','menu'):
-        return 'Signal · AI intelligence\n\n/latest for the newest reviewed events\n/read 1 for evidence and limits\n/search Opus for a topic\n/day 2026-12-21 for a date\n/brief and /weekly for saved reports\n/why Opus for review decisions\n/status for the latest scan and any failures\n\n'+site
+        return 'Signal · AI intelligence\n\n/latest for the newest reviewed events\n/read 1 for evidence and limits\n/search Opus for a topic\n/day 2026-12-21 for a date\n/brief and /weekly for saved reports\n/why Opus for review decisions\n/status for the latest scan and any failures\n/feedback 1 to rate or track an event\n/history 1 for assessment history\n\n'+site
     if cmd in ('brief','weekly'):
         prefix='Daily' if cmd=='brief' else 'Weekly'
         row=c.execute("select body from reports where id like ? order by created desc limit 1",(prefix+'%',)).fetchone()
@@ -29,6 +29,11 @@ def answer(c,text,site):
             a=json.loads(r['analysis']) if r['state']=='included' else {}
             return r['state'].upper()+' · '+a.get('headline',r['title'])[:130]+'\n'+a.get('matters',r['reason'])[:300]
         return '\n\n'.join(map(decision,rows)) or 'No matching record in retained coverage.'
+    if cmd=='history' and arg.isdigit() and len(arg)<13:
+        import feedback
+        feedback.schema(c)
+        rows=c.execute("select at,state,summary from claim_log where url=(select url from items where id=?) order by at desc limit 8",(int(arg),))
+        return '\n'.join(time.strftime('%d %b %H:%M UTC',time.gmtime(at))+' · '+state+' · '+summary[:180] for at,state,summary in rows) or 'No v3 assessments recorded for this event.'
     if cmd=='sources':
         rows=c.execute("select name,error,ok from health order by error!='' desc,name").fetchall()
         return 'Last successful check · UTC\n'+'\n'.join(('Failed · ' if x['error'] else '')+x['name']+' · '+(time.strftime('%d %b %H:%M',time.gmtime(x['ok'])) if x['ok'] else 'never') for x in rows)
@@ -63,14 +68,16 @@ def answer(c,text,site):
     def line(r):
         a=json.loads(r['analysis'])
         when=time.strftime('%d %b %Y' if a.get('date_only') else '%d %b %Y %H:%M UTC',time.gmtime(r['t']))
-        return when+' · /read_'+str(r['id'])+'\n'+a['headline']
+        return when+' · /read_'+str(r['id'])+' · /feedback_'+str(r['id'])+'\n'+a['headline']
     return '\n\n'.join(map(line,rows))
 
 def handle(c,m,site):
     if not authorized(m):return
     text=m.get('text','/help').replace('/read_','/read ',1)
+    import feedback,re
+    text=re.sub(r'^/([a-z]+)_(\d+)$',r'/\1 \2',text)
     markup={'keyboard':[['/latest','/today','/week'],['/science','/safety','/search'],['/brief','/weekly','/why'],['/sources','/status','/website']],'resize_keyboard':True}
-    response=answer(c,text,site)
+    response=feedback.answer(c,text,m.get('message_id')) or answer(c,text,site)
     for i in range(0,len(response),1900):
         if i:time.sleep(1)
         api('sendMessage',chat_id=m['chat']['id'],text=response[i:i+1900],reply_markup=markup,link_preview_options={'is_disabled':True})

@@ -41,16 +41,29 @@ def escape(title):
 def rank(c):
     import numpy as np
     model=json.loads(Path(__file__).with_name('classifier.json').read_text())
+    from signal1 import scores,policy,predict
+    from feedback import preference,schema
+    schema(c)
     embed=encoder()
+    personal=preference(c,embed)
+    mode=json.loads((Path(__file__).parent/'evaluation/v3-results.json').read_text())['mode']
     c.execute('create table if not exists vectors(id integer primary key,url,v,score,neighbor,similarity)')
     c.execute('delete from vectors where not exists(select 1 from items i where i.id=vectors.id and i.url=vectors.url and i.seen>unixepoch()-864000)')
+    c.execute('create table if not exists comparisons(url primary key,v2,signal1,similarity,at)')
+    c.execute('delete from comparisons where at<unixepoch()-2592000')
+    existing=c.execute('select url,v,score,similarity from vectors where url not in (select url from comparisons) limit 4000').fetchall()
+    if existing:
+        oldx=np.vstack([np.frombuffer(r['v'],dtype='float16') for r in existing])
+        new=predict(oldx,json.loads(Path(__file__).with_name('signal-1.json').read_text()))
+        c.executemany('insert or ignore into comparisons values(?,?,?,?,unixepoch())',[(r['url'],r['score'],float(v),r['similarity']) for r,v in zip(existing,new)])
     rows=c.execute("""select * from items where state in ('pending','review') and id not in (select id from vectors)
         order by priority desc,seen desc limit 1800""").fetchall()
-    if not rows:return 0
+    if not rows:return len(existing)
     old=c.execute('select id,v from vectors order by id desc limit 4000').fetchall()
     ids=[r[0] for r in old]+[r['id'] for r in rows]
     x=embed([r['title'] for r in rows]).astype('float32')
-    p=1/(1+np.exp(-(x@model['weights']+model['bias'])))
+    base,new=scores(x)
+    p=policy(base,new,mode)
     allx=np.vstack([np.frombuffer(r[1],dtype='float16') for r in old]+[x])
     similarities=x@allx.T
     with c:
@@ -61,8 +74,10 @@ def rank(c):
             neighbor=ids[best] if sim>.64 else None
             score=float(p[i])
             c.execute('insert into vectors values(?,?,?,?,?,?)',(r['id'],r['url'],x[i].astype('float16').tobytes(),score,neighbor,sim))
+            c.execute('insert or replace into comparisons values(?,?,?,?,unixepoch())',(r['url'],float(base[i]),float(new[i]),sim))
             if r['state']!='pending':continue
             priority=max(r['priority'],round(11*score),8 if score>=model['threshold'] else 0,12 if escape(r['title']) else 0,7 if sim<.36 and r['topic']!='Other' else 0)
+            if personal is not None and float(x[i]@personal)>.4 and priority<10:priority+=1
             state='review' if priority>=12 else 'pending'
             reason=f'Semantic review score {score:.2f}, priority {priority}'
             if r['kind']=='preprint' and priority<4 and sim>.36 and r['topic']=='Other' and r['id']%10:
@@ -72,4 +87,4 @@ def rank(c):
                 if other and other['kind'] in ('press','discussion') and other['state'] in ('review','pending') and re.findall(r'\d+',other['title'])==re.findall(r'\d+',r['title']):
                     state,reason='duplicate',f'Similar discovery lead {neighbor}'
             c.execute('update items set priority=?,state=?,reason=? where id=?',(priority,state,reason,r['id']))
-    return len(rows)
+    return len(rows)+len(existing)

@@ -43,3 +43,4 @@ OpenAlex	discussion	https://api.openalex.org/works?search=frontier%20AI&per_page
 Crossref	discussion	https://api.crossref.org/works?query.title=AI%20agents&rows=12&sort=published&order=desc
 arXiv discovery	preprint	https://export.arxiv.org/api/query?search_query=all:frontier+AND+all:AI&sortBy=submittedDate&sortOrder=descending&max_results=15
 Agent leads	discussion	https://news.google.com/rss/search?q=%22AI+agents%22+%28unexpected+OR+spontaneous+OR+emergent+OR+social+OR+unauthorized%29+when:1d&hl=en-US&gl=US&ceid=US:en
+AI replication leads	discussion	https://news.google.com/rss/search?q=%28AI+OR+LLM%29+%28replicated+OR+retracted+OR+refuted+OR+contamination+OR+replication%29+when%3A7d&hl=en-US&gl=US&ceid=US:en

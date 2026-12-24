@@ -10,10 +10,10 @@ class Test(unittest.TestCase):
         self.c=f.db()
         self.addCleanup(self.c.close)
         self.now=int(f.time.time())
-        self.quote='The assessment found a reproducible change under controlled conditions.'
+        self.quote='Model 3 achieved 90% on Trial A under protocol B.'
         self.docs={1:dict(kind='lab',source='A',url='https://openai.com/one',text=self.quote),2:dict(kind='evaluator',source='B',url='https://metr.org/two',text=self.quote)}
-        self.docs[2]['text']='In an independent evaluation, we reproduced the observed change.'
-        self.result={**dict.fromkeys(a.fields,'test'),'decision':'include','why':'evidence','impact':5,'class':'breakthrough','evidence':[[1,self.quote,'company-reported'],[2,self.docs[2]['text'],'independently verified']]}
+        self.docs[2]['text']='We tested Model 3 on Trial A under protocol B and measured 90%.'
+        self.result={**dict.fromkeys(a.fields,'test'),'decision':'include','why':'evidence','what':self.quote,'claim':dict(subject='Model 3',test='Trial A',protocol='protocol B',result='90%'),'impact':5,'class':'breakthrough','evidence':[[1,self.quote,'company-reported'],[2,self.docs[2]['text'],'independently verified']]}
         for i,d in self.docs.items():
             self.c.execute("insert into items(id,title,source,kind,url,body,seen,state,priority,topic,reason) values(?,?,?,?,?,?,?,'review',5,'Safety','test')",(i,'Example reliability trial <script>',d['source'],d['kind'],d['url'],d['text'],self.now-90000))
         self.c.commit()
@@ -28,7 +28,7 @@ class Test(unittest.TestCase):
         self.assertEqual([r[0] for r in self.c.execute('select state from items order by id')],['included','duplicate'])
         self.assertEqual(self.c.execute('select count(*) from outbox').fetchone()[0],1)
         self.assertNotIn('<script>',app.render(self.c,{'view':['Archive']}))
-        self.assertIn('controlled conditions',app.render(self.c,{}))
+        self.assertIn('protocol B',app.render(self.c,{}))
     def test_hype(self):
         self.result['evidence'].pop()
         self.assertEqual(a.gate(self.c,{'id':1},self.result,self.docs)[0],'held')

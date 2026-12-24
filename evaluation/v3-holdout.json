@@ -1,0 +1,914 @@
+[
+ [
+  0,
+  "Into the Omniverse: How Developers Turn Ideas Into Simulations With Frontier AI Agents",
+  "https://blogs.nvidia.com/blog/developers-simulation-frontier-ai-agents",
+  "lab"
+ ],
+ [
+  0,
+  "What Should Companies Invest in When AI Models Keep Getting Better?",
+  "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better",
+  "lab"
+ ],
+ [
+  0,
+  "Perplexity Computer Runs on NVIDIA Accelerated Computing, Speeding Productivity at NVIDIA",
+  "https://blogs.nvidia.com/blog/perplexity-computer-accelerated-computing-productivity",
+  "lab"
+ ],
+ [
+  0,
+  "American Manufacturing Needs You, NVIDIA\u2019s Suppliers Say",
+  "https://blogs.nvidia.com/blog/reindustrializing-america-advanced-semiconductors-supply-chains",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA Open Models Invite Researchers to Break Ground Across Fields",
+  "https://blogs.nvidia.com/blog/neurips-open-models-research",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Gilad Shainer: The Network Connects Racks of Servers Into \u2018One Computer\u2019",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer",
+  "lab"
+ ],
+ [
+  0,
+  "Light Switch to Dimmer: NVIDIA\u2019s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid",
+  "https://blogs.nvidia.com/blog/grid-data-centers",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Rory Kelleher: In Healthcare, AI Agents Head to the Bedside and the Bench",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-2026-rory-kelleher-healthcare",
+  "lab"
+ ],
+ [
+  0,
+  "\u2018What Matters Is Doing It\u2019: US Department of Energy\u2019s Dar\u00edo Gil and NVIDIA\u2019s Ian Buck on Genesis Mission\u2019s First Year",
+  "https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Rev Lebaredian: America\u2019s Factory Comeback Pairs Humans With Machines",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-rev-lebaredian",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Kari Briski: Open Models Are Driving a \u2018Fundamental Shift in Developing and Building Software\u2019",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-kari-briski-open-models",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Justin Boitano: Building the Technology Foundation for Safe, Secure Agents",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA\u2019s Ian Buck: America\u2019s SI Infrastructure Is Being Built at Home, and Headed to Orbit",
+  "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26",
+  "lab"
+ ],
+ [
+  1,
+  "NVIDIA and AWS Bring Vera Rubin to General Availability on Amazon EC2, Advancing Agentic and Physical AI",
+  "https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA Advances Wireless Networks as Platforms for Physical AI",
+  "https://blogs.nvidia.com/blog/wireless-networks-physical-ai",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA GeoNeMo Helps Developers Build Agents to Speed Geospatial Intelligence from Earth to Orbit",
+  "https://blogs.nvidia.com/blog/geonemo-open-toolkit",
+  "lab"
+ ],
+ [
+  0,
+  "NVIDIA Expands Its Genesis Mission Work With New Fusion Technology to Advance Discovery of New Energy Sources",
+  "https://blogs.nvidia.com/blog/genesis-mission-fusion-research",
+  "lab"
+ ],
+ [
+  1,
+  "Read post : Introducing Grok 4.7 Grok 4.7 Sep 2026",
+  "https://x.ai/news/grok-4-7",
+  "lab"
+ ],
+ [
+  0,
+  "Read post : Introducing the SpaceX Super Intelligence Partner Network",
+  "https://x.ai/news/partnernetworkannouncement",
+  "lab"
+ ],
+ [
+  0,
+  "Read post : Biosecurity at the frontier",
+  "https://x.ai/news/biosafety-at-the-frontier",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 1 Mar 2024 Product Mar 17, 2024 Open Release of Grok-1",
+  "https://x.ai/news/grok-os",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 1.5 Mar 2024 Product Mar 28, 2024 Announcing Grok-1.5",
+  "https://x.ai/news/grok-1.5",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 2 Aug 2024 Product Aug 13, 2024 Grok-2 Beta Release",
+  "https://x.ai/news/grok-2",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 3 Feb 2025 Product Feb 19, 2025 Grok 3 Beta \u2014 The Age of Reasoning Agents",
+  "https://x.ai/news/grok-3",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 4 Jul 2025 Product Jul 9, 2025 Grok 4",
+  "https://x.ai/news/grok-4",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 4.1 Nov 2025 Product Nov 17, 2025 Grok 4.1",
+  "https://x.ai/news/grok-4-1",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 4.5 Jul 2026 Product Jul 16, 2026 Introducing Grok 4.5",
+  "https://x.ai/news/grok-4-5",
+  "lab"
+ ],
+ [
+  1,
+  "Grok 4.6 Aug 2026 Product Aug 12, 2026 Introducing Grok 4.6",
+  "https://x.ai/news/grok-4-6",
+  "lab"
+ ],
+ [
+  0,
+  "Product Aug 26, 2026 Grok 4.6 on Microsoft Foundry",
+  "https://x.ai/news/grok-4-6-microsoft-foundry",
+  "lab"
+ ],
+ [
+  0,
+  "Product Aug 21, 2026 Grok 4.6 on Gemini Enterprise Agent Platform",
+  "https://x.ai/news/grok-4-6-vertex-ai",
+  "lab"
+ ],
+ [
+  0,
+  "Product Aug 19, 2026 Grok 4.6 on Amazon Bedrock",
+  "https://x.ai/news/grok-4-6-amazon-bedrock",
+  "lab"
+ ],
+ [
+  0,
+  "Product Aug 14, 2026 Grok 4.6 in GitHub Copilot",
+  "https://x.ai/news/grok-4-6-github-copilot",
+  "lab"
+ ],
+ [
+  1,
+  "Product Jul 29, 2026 Introducing Grok Voice 2.0",
+  "https://x.ai/news/grok-voice-think-fast-2",
+  "lab"
+ ],
+ [
+  0,
+  "Product Jul 28, 2026 Grok 4.5 in GitHub Copilot",
+  "https://x.ai/news/grok-github-copilot",
+  "lab"
+ ],
+ [
+  0,
+  "Product Jun 18, 2026 Grok on Databricks",
+  "https://x.ai/news/grok-databricks",
+  "lab"
+ ],
+ [
+  0,
+  "Product Jun 17, 2026 Grok on Amazon Bedrock",
+  "https://x.ai/news/grok-amazon-bedrock",
+  "lab"
+ ],
+ [
+  1,
+  "Company May 6, 2026 New Compute Partnership with Anthropic",
+  "https://x.ai/news/anthropic-compute-partnership",
+  "lab"
+ ],
+ [
+  0,
+  "Product Apr 23, 2026 Grok Voice 1.0",
+  "https://x.ai/news/grok-voice-think-fast-1",
+  "lab"
+ ],
+ [
+  1,
+  "Company Feb 2, 2026 xAI joins SpaceX",
+  "https://x.ai/news/xai-joins-spacex",
+  "lab"
+ ],
+ [
+  1,
+  "Company Jan 6, 2026 xAI Raises $20B Series E",
+  "https://x.ai/news/series-e",
+  "lab"
+ ],
+ [
+  0,
+  "Company Dec 22, 2025 Supporting the DOW's mission with AI",
+  "https://x.ai/news/us-gov-dept-of-war",
+  "lab"
+ ],
+ [
+  0,
+  "Company Dec 11, 2025 xAI and El Salvador Pioneer the World's First Nationwide AI Education Program",
+  "https://x.ai/news/el-salvador-partnership",
+  "lab"
+ ],
+ [
+  0,
+  "API Nov 19, 2025 Grok 4.1 Fast and Agent Tools API",
+  "https://x.ai/news/grok-4-1-fast",
+  "lab"
+ ],
+ [
+  0,
+  "Company Nov 19, 2025 Grok goes Global with KSA",
+  "https://x.ai/news/grok-goes-global",
+  "lab"
+ ],
+ [
+  0,
+  "Company Sep 25, 2025 Expanding xAI for Government with GSA OneGov",
+  "https://x.ai/news/onegov",
+  "lab"
+ ],
+ [
+  0,
+  "Product Sep 19, 2025 Grok 4 Fast",
+  "https://x.ai/news/grok-4-fast",
+  "lab"
+ ],
+ [
+  1,
+  "Product Aug 28, 2025 Grok Code Fast 1",
+  "https://x.ai/news/grok-code-fast-1",
+  "lab"
+ ],
+ [
+  0,
+  "Company Jul 14, 2025 Announcing xAI for Government",
+  "https://x.ai/news/government",
+  "lab"
+ ],
+ [
+  1,
+  "Company Dec 23, 2024 xAI raises $6B Series C",
+  "https://x.ai/news/series-c",
+  "lab"
+ ],
+ [
+  0,
+  "Company May 26, 2024 Series B funding round",
+  "https://x.ai/news/series-b",
+  "lab"
+ ],
+ [
+  1,
+  "Product Apr 12, 2024 Grok-1.5 Vision Preview",
+  "https://x.ai/news/grok-1.5v",
+  "lab"
+ ],
+ [
+  0,
+  "API Nov 6, 2023 Announcing PromptIDE",
+  "https://x.ai/news/prompt-ide",
+  "lab"
+ ],
+ [
+  0,
+  "Announcing a pilot towards embedded evaluations with OpenAI",
+  "https://www.apolloresearch.ai/blog/pilot-towards-embedded-evaluations",
+  "evaluator"
+ ],
+ [
+  0,
+  "CEO Marius Hobbhahn speaks on misaligned AI in the U.S. Senate",
+  "https://www.apolloresearch.ai/blog/on-testifying-on-misaligned-ai-in-the-us-senate",
+  "evaluator"
+ ],
+ [
+  0,
+  "Blog 22 December 2026 Embedded Evaluations Must Not Depend on Trust in the Developer Credible embedded evaluations need access, disclosure and meta-transparency",
+  "https://www.apolloresearch.ai/blog/embedded-evaluations-developer-trust",
+  "evaluator"
+ ],
+ [
+  1,
+  "Blog 09 December 2026 Scheming Assessments: Apollo Research's Embedded Evaluations Program Our program for embedded evaluations: training run, evaluation and ov",
+  "https://www.apolloresearch.ai/blog/scheming-assessments",
+  "evaluator"
+ ],
+ [
+  0,
+  "Blog 19 November 2026 Towards embedded evaluations for AI monitoring Six claims for testing whether AI monitors would catch a rogue internal deployment at front",
+  "https://www.apolloresearch.ai/blog/towards-embedded-evaluations-for-ai-monitoring",
+  "evaluator"
+ ],
+ [
+  0,
+  "Merge pull request #969 from youkaichao/rmsnorm",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/9b4e9788e4a3a731f7567338ed15d3ec549ce03b",
+  "release"
+ ],
+ [
+  0,
+  "fix rmsnorm and act_quant_kernel",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/adecc0efbe2fda18945734168fce6e0df0d804c3",
+  "release"
+ ],
+ [
+  0,
+  "fix act_quant_kernel (#968)",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/82f6008c8c6a69459d0d949cef75b8fc70096460",
+  "release"
+ ],
+ [
+  0,
+  "support scale_fmt=ue8m0 (#964)",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/b15f0dbbbe6a4bc403306175698439ef380f5fb5",
+  "release"
+ ],
+ [
+  0,
+  "fp32 gate bias",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/4592be48c07f036b32ef971474068aebc489e3e7",
+  "release"
+ ],
+ [
+  0,
+  "Merge pull request #903 from yixing1992/main",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/f6e34dd26772dd4a216be94a8899276c5dca9e43",
+  "release"
+ ],
+ [
+  0,
+  "Update README.md for Huawei Ascend NPU support modes",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/e975062c42acae4df5a36c6d348e302021f7a185",
+  "release"
+ ],
+ [
+  0,
+  "Merge pull request #666 from codinglover222/deepseek-doc-fix",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/4cc6253d5c225e2c5fea32c54573449c1c46470a",
+  "release"
+ ],
+ [
+  0,
+  "Merge pull request #736 from shihaobai/main",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/57d7bd45df205460eeefea2ef92e9df99d77f3ce",
+  "release"
+ ],
+ [
+  0,
+  "Merge pull request #816 from KPCOFGS/main",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/88d6547df2852279e38dff7f015330f594881a94",
+  "release"
+ ],
+ [
+  0,
+  "Merge pull request #720 from xiaokongkong/main",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/741b06ebca31fe0a69c6ded17bdaf42aa1c8b43d",
+  "release"
+ ],
+ [
+  0,
+  "Update README.md",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/a5d2ad229e6c7162f290f4376e2ecf6292f966c4",
+  "release"
+ ],
+ [
+  0,
+  "Delete DeepSeek_V3.pdf",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/a878eada08ea6913f5a2ae80a43afeffdef082ef",
+  "release"
+ ],
+ [
+  0,
+  "Update paper link",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/98e67a71f437a70dfa1a9fc2b4dcc416b2effe94",
+  "release"
+ ],
+ [
+  0,
+  "Update README.md",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/408e6e188a6a583370c66d3c0f85fc8a68b8a4c6",
+  "release"
+ ],
+ [
+  0,
+  "polish",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/73f2954fa800fb133cd58072f6b5a2ee49e69251",
+  "release"
+ ],
+ [
+  0,
+  "Docs: add LightLLM as supported engine",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/1ab09c8780cfb8459aefdc46e3965889ecec9881",
+  "release"
+ ],
+ [
+  0,
+  "modify the explanation of MLA",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/d29a967601cc772ede6c475870e3b591f2f89c45",
+  "release"
+ ],
+ [
+  0,
+  "Delete CITATION.cff",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/592fd5daf8177b205af11651bbb31a1834a8b0e0",
+  "release"
+ ],
+ [
+  0,
+  "Update bib info",
+  "https://github.com/deepseek-ai/DeepSeek-V3/commit/c9353aba6c6b45860c58c37d17e76568a8587e71",
+  "release"
+ ],
+ [
+  0,
+  "AI in science: 5 existential questions, answered",
+  "https://www.technologyreview.com/2026/12/22/1151371/ai-science-5-existential-questions-answered",
+  "press"
+ ],
+ [
+  0,
+  "Why biologists sense an AI reckoning ahead",
+  "https://www.technologyreview.com/2026/12/21/1154381/why-biologists-sense-an-ai-reckoning-ahead",
+  "press"
+ ],
+ [
+  0,
+  "These 10 charts show what changed in AI in 2026",
+  "https://www.technologyreview.com/2026/12/17/1153367/charts-ai-2026",
+  "press"
+ ],
+ [
+  1,
+  "Bots have taken over the internet. The data confirms it",
+  "https://www.technologyreview.com/2026/12/16/1153039/bots-have-taken-over-the-internet-the-data-confirms-it",
+  "press"
+ ],
+ [
+  0,
+  "Modernizing enterprise infrastructure for AI",
+  "https://www.technologyreview.com/2026/12/16/1148691/modernizing-enterprise-infrastructure-for-ai",
+  "press"
+ ],
+ [
+  0,
+  "Making data security an advantage in the AI era",
+  "https://www.technologyreview.com/2026/12/16/1148156/making-data-security-an-advantage-in-the-ai-era",
+  "press"
+ ],
+ [
+  0,
+  "AI taught robots to think. Now they need to learn to move.",
+  "https://www.technologyreview.com/2026/12/15/1152972/robots-learn-to-move",
+  "press"
+ ],
+ [
+  0,
+  "We might be easier to clone than we think",
+  "https://www.technologyreview.com/2026/12/14/1152838/the-ai-clone-economy",
+  "press"
+ ],
+ [
+  1,
+  "Doctors are getting paid $500 an hour to create AI clones of themselves",
+  "https://www.technologyreview.com/2026/12/14/1152751/doctors-are-getting-paid-500-an-hour-to-create-ai-clones-of-themselves",
+  "press"
+ ],
+ [
+  0,
+  "Why dim software factories are the way forward",
+  "https://www.technologyreview.com/2026/12/11/1152208/why-dim-software-factories-are-the-way-forward",
+  "press"
+ ],
+ [
+  1,
+  "23 December 2026 Millennium Prize Problems Update The Millennium Prize Problems were unveiled by the Clay Mathematics Institute (CMI) at a meeting in Paris in 2",
+  "https://www.claymath.org/news/millennium-prize-problems-update-2",
+  "evaluator"
+ ],
+ [
+  0,
+  "02 December 2026 Podcast interview: What next for the Millennium Prizes? CMI President Martin Bridson speaks to Brady Haran, of the popular maths podcast Number",
+  "https://www.claymath.org/news/podcast-interview-what-next-for-the-millennium-prizes",
+  "evaluator"
+ ],
+ [
+  1,
+  "11 September 2026 Navier-Stokes Announcement The Millennium Prize Problems were unveiled by the Clay Mathematics Institute (CMI) at a meeting in Paris in 2000 t",
+  "https://www.claymath.org/news/navier-stokes-announcement",
+  "evaluator"
+ ],
+ [
+  0,
+  "23 July 2026 2026 Fields Medals The Clay Mathematics Institute extends its heartfelt congratulations to former Clay Research Fellow John Pardon (2015-2020), to ",
+  "https://www.claymath.org/news/2026-fields-medals",
+  "evaluator"
+ ],
+ [
+  0,
+  "20 July 2026 Frontiers of Science Prize Congratulations to former Clay Research Fellows Dennis Gaitsgory, Ben Green, Sergei Gukov, Adrian Ioana, Elon Lindenstra",
+  "https://www.claymath.org/news/frontiers-of-science-prize",
+  "evaluator"
+ ],
+ [
+  0,
+  "19 May 2026 Maryam Mirzakhani New Frontiers Prize Congratulations to Clay Research Fellow Anna Skorobogatova who has been awarded a 2026 Maryam Mirzakhani New F",
+  "https://www.claymath.org/news/maryam-mirzakhani-new-frontiers-prize",
+  "evaluator"
+ ],
+ [
+  0,
+  "14 April 2026 2026 Clay Research Awards 2026 Clay Research Awards are made to Tuomas Orponen, Pablo Shmerkin, Hong Wang, and Joshua Zahl; to Robert Burklund, Je",
+  "https://www.claymath.org/news/2026-clay-research-awards",
+  "evaluator"
+ ],
+ [
+  0,
+  "17 March 2026 STEM for Britain Congratulations to Torin Fastnedge (Oxford), winner of the Parliamentary & Scientific Committee\u2019s STEM for Britain Gold Medal, sp",
+  "https://www.claymath.org/news/stem-for-britain-2",
+  "evaluator"
+ ],
+ [
+  0,
+  "08 January 2026 2026 Clay Research Fellows The Clay Mathematics Institute is pleased to announce that Oliver Edtmair and Qiuyu Ren have been awarded Clay Resear",
+  "https://www.claymath.org/news/2026-clay-research-fellows",
+  "evaluator"
+ ],
+ [
+  0,
+  "17 March 2025 STEM for Britain 2025 Congratulations to Edwina Yeo (University College London), winner of The Parliamentary & Scientific Committee\u2019s STEM for Bri",
+  "https://www.claymath.org/news/stem-for-britain-2025",
+  "evaluator"
+ ],
+ [
+  0,
+  "12 February 2025 Babbage Archive Oxford\u2019s History of Science Museum holds important material associated with Charles Babbage, including components of Babbage\u2019s ",
+  "https://www.claymath.org/news/babbage-archive",
+  "evaluator"
+ ],
+ [
+  0,
+  "16 January 2025 2025 Clay Research Fellows The Clay Mathematics Institute is pleased to announce that Ryan Chen, Alex Cohen and Anna Skorobogatova have been awa",
+  "https://www.claymath.org/news/2025-clay-research-fellows",
+  "evaluator"
+ ],
+ [
+  0,
+  "01 May 2024 2024 Clay Research Award Read more",
+  "https://www.claymath.org/news/2024-clay-research-award",
+  "evaluator"
+ ],
+ [
+  0,
+  "Anthropic Economic Index report: Undercurrents Anthropic Economic Index report: Undercurrents",
+  "https://www.anthropic.com/research/economic-index-december-2026-report",
+  "lab"
+ ],
+ [
+  1,
+  "A new dwarf planet, hidden in public data A new dwarf planet, hidden in public data",
+  "https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data",
+  "lab"
+ ],
+ [
+  0,
+  "Will Claude discover dark matter? No, but it can help (a lot)",
+  "https://www.anthropic.com/research/will-claude-discover-dark-matter",
+  "lab"
+ ],
+ [
+  0,
+  "How AI is changing AI research",
+  "https://www.anthropic.com/research/ai-changing-ai-research",
+  "lab"
+ ],
+ [
+  0,
+  "Progress on FlashProve: New features and improved efficiency",
+  "https://www.anthropic.com/research/progress-on-flashprove",
+  "lab"
+ ],
+ [
+  0,
+  "Anthropic Economic Index data release: December 2026",
+  "https://www.anthropic.com/research/economic-index-data-release-december-2026",
+  "lab"
+ ],
+ [
+  0,
+  "Understanding the acceleration in AI capabilities",
+  "https://www.anthropic.com/research/acceleration-in-ai-capabilities",
+  "lab"
+ ],
+ [
+  0,
+  "The political economy of multi-agent governance",
+  "https://www.anthropic.com/research/multi-agent-governance",
+  "lab"
+ ],
+ [
+  0,
+  "Can coding agents accelerate social science?",
+  "https://www.anthropic.com/research/social-science-rct",
+  "lab"
+ ],
+ [
+  0,
+  "Measuring model capabilities for pacing the frontier",
+  "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier",
+  "lab"
+ ],
+ [
+  0,
+  "Looking back on the 2026 midterms",
+  "https://www.anthropic.com/research/2026-midterms",
+  "lab"
+ ],
+ [
+  0,
+  "Wellbeing and AI use: A study of 2,000 Claude users",
+  "https://www.anthropic.com/research/wellbeing-ai-use",
+  "lab"
+ ],
+ [
+  0,
+  "Migrating our Messages API to Rust",
+  "https://www.anthropic.com/research/migrating-api-to-rust",
+  "lab"
+ ],
+ [
+  0,
+  "working with ai",
+  "https://www.anthropic.com/research/working-with-ai",
+  "lab"
+ ],
+ [
+  1,
+  "Claude solves two open problems in the physics of black holes",
+  "https://www.anthropic.com/research/claude-black-hole-physics",
+  "lab"
+ ],
+ [
+  0,
+  "Updating our coordinated vulnerability disclosure policy timelines",
+  "https://www.anthropic.com/research/coordinated-vulnerability-disclosure-timelines",
+  "lab"
+ ],
+ [
+  0,
+  "Building strong safety evaluations",
+  "https://www.anthropic.com/research/building-strong-safety-evaluations",
+  "lab"
+ ],
+ [
+  1,
+  "Testing Claude on real-world electronics design",
+  "https://www.anthropic.com/research/claude-electronics-design",
+  "lab"
+ ],
+ [
+  1,
+  "Teaching AI to build scientific models",
+  "https://www.anthropic.com/research/teaching-ai-to-build-scientific-models",
+  "lab"
+ ],
+ [
+  0,
+  "The components of agent memory",
+  "https://www.anthropic.com/research/components-of-agent-memory",
+  "lab"
+ ],
+ [
+  0,
+  "Improving Fuzzy Robustness in LLM Safety with Automated Red Teaming",
+  "https://alignment.openai.com/fuzzy-robustness",
+  "lab"
+ ],
+ [
+  0,
+  "What Affects CoT Monitorability Across The Model Lifecycle?",
+  "https://alignment.openai.com/cot-monitorability-model-lifecycle",
+  "lab"
+ ],
+ [
+  1,
+  "Eval-production behavior gaps in agent safety and the role of eval-awareness",
+  "https://alignment.openai.com/eval-production-behavior-gap",
+  "lab"
+ ],
+ [
+  0,
+  "Training activation classifiers for safety and alignment",
+  "https://alignment.openai.com/training-activation-classifiers",
+  "lab"
+ ],
+ [
+  1,
+  "How we detect frontier model misalignment",
+  "https://alignment.openai.com/how-we-detect-frontier-model-misalignment",
+  "lab"
+ ],
+ [
+  0,
+  "Beyond g-mean\u00b2: complementary metrics for monitorability",
+  "https://alignment.openai.com/beyond-gmean-squared",
+  "lab"
+ ],
+ [
+  0,
+  "Studying metagaming latents in language models",
+  "https://alignment.openai.com/metagaming-latents",
+  "lab"
+ ],
+ [
+  1,
+  "Measuring Reward-Seeking by Instilling Contrastive Beliefs",
+  "https://alignment.openai.com/measuring-reward-seeking",
+  "lab"
+ ],
+ [
+  0,
+  "Reinforcement learning towards broadly and persistently beneficial models",
+  "https://alignment.openai.com/beneficial-rl",
+  "lab"
+ ],
+ [
+  0,
+  "Can public chat data predict real-world AI misalignments?",
+  "https://alignment.openai.com/validating-public-evals",
+  "lab"
+ ],
+ [
+  0,
+  "Investigating the consequences of accidentally grading CoT during RL",
+  "https://alignment.openai.com/accidental-cot-grading",
+  "lab"
+ ],
+ [
+  0,
+  "Auto-review of agent actions without synchronous human oversight",
+  "https://alignment.openai.com/auto-review",
+  "lab"
+ ],
+ [
+  0,
+  "Open Sourcing Monitorability Evaluations",
+  "https://alignment.openai.com/monitorability-evals",
+  "lab"
+ ],
+ [
+  0,
+  "Introducing the OpenAI Safety Fellowship",
+  "https://alignment.openai.com/safety-fellowship",
+  "lab"
+ ],
+ [
+  0,
+  "How far does alignment midtraining generalize?",
+  "https://alignment.openai.com/how-far-does-alignment-midtraining-generalize",
+  "lab"
+ ],
+ [
+  0,
+  "Introducing Model Spec Evals",
+  "https://alignment.openai.com/model-spec-evals",
+  "lab"
+ ],
+ [
+  1,
+  "Training agents to self-report misbehavior",
+  "https://alignment.openai.com/self-incrimination",
+  "lab"
+ ],
+ [
+  0,
+  "Interpreting Black Box Reward Models",
+  "https://alignment.openai.com/argo",
+  "lab"
+ ],
+ [
+  1,
+  "Discovering unknown AI misalignments in real-world usage",
+  "https://alignment.openai.com/ai-discovered-unknowns",
+  "lab"
+ ],
+ [
+  0,
+  "Why we are excited about confessions",
+  "https://alignment.openai.com/confessions",
+  "lab"
+ ],
+ [
+  0,
+  "CoVal: Learning values-aware rubrics from the crowd",
+  "https://alignment.openai.com/coval",
+  "lab"
+ ],
+ [
+  1,
+  "Helpful assistant features suppress emergent misalignment",
+  "https://alignment.openai.com/helpful-assistant-features",
+  "lab"
+ ],
+ [
+  1,
+  "Sidestepping Evaluation Awareness and Anticipating Misalignment with Production Evaluations",
+  "https://alignment.openai.com/prod-evals",
+  "lab"
+ ],
+ [
+  0,
+  "Debugging misaligned completions with sparse-autoencoder latent attribution",
+  "https://alignment.openai.com/sae-latent-attribution",
+  "lab"
+ ],
+ [
+  0,
+  "A Practical Approach to Verifying Code at Scale",
+  "https://alignment.openai.com/scaling-code-verification",
+  "lab"
+ ],
+ [
+  0,
+  "Hello World",
+  "https://alignment.openai.com/hello-world",
+  "lab"
+ ],
+ [
+  1,
+  "The Year Mathematics Changed Forever",
+  "https://www.quantamagazine.org/the-year-mathematics-changed-forever-20261223",
+  "press"
+ ],
+ [
+  0,
+  "Disproof of a Flagship Hypothesis Leaves Computer Scientists Reeling",
+  "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
+  "press"
+ ],
+ [
+  0,
+  "Why Does Nature Rhyme?",
+  "https://www.quantamagazine.org/why-does-nature-rhyme-20261218",
+  "press"
+ ],
+ [
+  0,
+  "These Asteroids Are Spinning So Fast, They Should Self-Destruct. Why Don\u2019t They?",
+  "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
+  "press"
+ ],
+ [
+  0,
+  "A Protein-Folding Expert Would Like a Word With Mathematicians",
+  "https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214",
+  "press"
+ ]
+]
