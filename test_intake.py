@@ -58,3 +58,13 @@ class Intake(unittest.TestCase):
     def test_replication(self):
         self.assertTrue(intake.replication_only('Lab report without independent verification'))
         self.assertFalse(intake.replication_only('Small gain on one benchmark without independent replication'))
+    def test_contract(self):
+        import formats
+        for name in ('reviews','checks','decisions'):
+            schema=formats.contract(name,[4,7])['json_schema']['schema']
+            self.assertEqual(schema['properties'][name]['required'],['4','7'])
+            self.assertFalse(schema['properties'][name]['additionalProperties'])
+        item={'decision':'include','evidence':[dict(record_id=7,passage_number=1,label='preliminary')]}
+        with self.assertRaises(ValueError):passages.resolve(item,{4:['other group']})
+        passages.resolve(item,{7:['Exact evidence']})
+        self.assertEqual(item['evidence'],[[7,'Exact evidence','preliminary']])

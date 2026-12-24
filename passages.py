@@ -23,7 +23,9 @@ def prepare(docs):
 def resolve(item,table):
     if item.get('decision')!='include':return
     refs=[]
-    for i,n,label in item['evidence']:
+    for entry in item['evidence']:
+        if isinstance(entry,dict):i,n,label=entry['record_id'],entry['passage_number'],entry['label']
+        else:i,n,label=entry
         i=int(i)
         if isinstance(n,str) and n.isdecimal():n=int(n)
         if type(n)==int:
