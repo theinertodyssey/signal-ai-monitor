@@ -11,7 +11,7 @@ class Test(unittest.TestCase):
         self.addCleanup(self.c.close)
         self.now=int(f.time.time())
         self.quote='The assessment found a reproducible change under controlled conditions.'
-        self.docs={1:dict(kind='lab',source='A',url='https://a.test/one',text=self.quote),2:dict(kind='evaluator',source='B',url='https://b.test/two',text=self.quote)}
+        self.docs={1:dict(kind='lab',source='A',url='https://openai.com/one',text=self.quote),2:dict(kind='evaluator',source='B',url='https://metr.org/two',text=self.quote)}
         self.docs[2]['text']='In an independent evaluation, we reproduced the observed change.'
         self.result={**dict.fromkeys(a.fields,'test'),'decision':'include','why':'evidence','impact':5,'class':'breakthrough','evidence':[[1,self.quote,'company-reported'],[2,self.docs[2]['text'],'independently verified']]}
         for i,d in self.docs.items():

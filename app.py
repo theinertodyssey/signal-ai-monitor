@@ -14,13 +14,14 @@ def link(url,label):
 
 def render(c,args,public=False):
     raw=args.get('view',['News'])[0]
-    view={'Inbox':'News','Decisions':'Archive'}.get(raw,raw)
+    view={'Intelligence':'News','Inbox':'News','Decisions':'Archive'}.get(raw,raw)
     helptext={'News':'Consequential developments and documented surprises from the past seven days.',
               'Archive':'Significant events by publication date. Select a day or search across the timeline.',
               'Reports':'Daily and weekly analysis, newest first.',
               'Sources':'Research, evaluation and discovery feeds. Discussion feeds provide leads only.'}
     if public:
         helptext={k:helptext[k] for k in ('News','Archive')}
+    helptext.update(Watchlist='Exceptional claims awaiting stronger evidence. Source headlines are unconfirmed and excluded from briefings.',System='Hourly scans · UTC. Leads are checked automatically. No action is required.')
     if view not in helptext:view='News'
     day=args.get('day',[''])[0] if view=='Archive' else ''
     if day:dt.date.fromisoformat(day)
@@ -28,7 +29,7 @@ def render(c,args,public=False):
     topic=args.get('topic',[''])[0]
     offset=max(0,int(args.get('offset',['0'])[0]))
     pages=list(helptext)
-    nav=''.join(f'<a class="{"on" if view==v else ""}" href="?view={v}">{v}</a>' for v in pages)
+    nav=''.join(f'<a class="{"on" if view==v else ""}" href="?view={v}">{("Intelligence" if v=="News" else v)}</a>' for v in pages)
     if not public:nav+='<a href="/telegram">Telegram</a>'
     stats=dict(c.execute('select state,count(*) from items group by state'))
     health={r['name']:r for r in c.execute('select * from health')}
@@ -41,7 +42,18 @@ def render(c,args,public=False):
     if last and last[0]:status+=' · '+esc(last[0])
     status+=f' &nbsp; / &nbsp; Telegram '+(f'connected · {delivery[0]} queued · {delivery[1] or 0} retries' if telegram() else ('waiting for Start' if pairing_web.pending else 'offline'))
     body=''
-    if view=='Sources':
+    tables={r[0] for r in c.execute("select name from sqlite_master where type='table'")}
+    if view=='System':
+        body='<p>Waiting for the first v2 scan.</p>'
+        if 'pipeline' in tables:
+            screen,review,oldest,feeds,automatic=c.execute('select * from pipeline').fetchone()
+            body=f'<article><small>Discovery</small><h3>{feeds} of {len(sources())} sources responding</h3>Reddit and X links come from a digest. No direct account access.</article><article><small>Review queue</small><h3>{screen} leads to screen · {review} investigations</h3>Oldest queued lead · {date(oldest) if oldest else "none"}<p>MiniLM ranks headlines. GPT-OSS screens and investigates. Qwen checks proposed stories against the evidence.</p></article><article><small>Published</small><h3>{automatic} automated · {stats.get("included",0)-automatic} historical</h3></article>'
+    elif view=='Watchlist':
+        if 'watch' in tables:
+            for title,source,url,when in c.execute('select * from watch order by observed desc'):
+                body+=f'<article><small>{esc(source)} · {date(when)} · Unconfirmed</small><h3><a href="{esc(url)}">{esc(title)}</a></h3>Independent confirmation or article-level review evidence is missing.</article>'
+        if not body:body='<p>No qualifying unresolved claims in the last seven days.</p>' if 'watch' in tables else '<p>Watchlist unavailable.</p>'
+    elif view=='Sources':
         for n,k,url in sources():
             h=health.get(n)
             body+=f'<article><small>{esc(k)}</small><h3>{link(url,n)}</h3>'+('Awaiting scan' if not h else esc(h['error'] or str(h['count'])+' entries')+' · Last success '+date(h['ok']))+'</article>'
@@ -84,8 +96,8 @@ def render(c,args,public=False):
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Signal · AI intelligence</title>
     <style>*{{box-sizing:border-box}}body{{margin:auto;background:#f4f5f1;color:#172e2b;font:16px/1.6 system-ui;max-width:1000px;padding:3vw 4vw 10vh}}header,nav,form,.metrics{{display:flex;gap:16px;align-items:center;flex-wrap:wrap}}header{{justify-content:space-between}}small,header,.metrics{{font:12px monospace;letter-spacing:1px;text-transform:uppercase;color:#38655f}}strong{{font: bold 26px system-ui;color:#163a33}}nav{{border-bottom:1px solid #b6c3bb;margin:25px 0}}nav a{{padding:10px 0}}.on{{border-bottom:3px solid #128365}}a{{color:#116450;text-decoration:none}}a:hover{{text-decoration:underline}}h2{{margin:32px 0 8px;padding-top:12px;border-top:1px solid #bccdc3;font-size:19px}}h1,h3{{font:normal 46px/1.15 Georgia;margin:24px 0}}h3{{font-size:26px;margin:12px 0}}h3 a{{color:inherit}}article{{background:white;margin:15px 0;padding:26px;border:1px solid #dce3dc;border-radius:9px;overflow-wrap:anywhere}}.report{{white-space:pre-wrap}}input,select,button{{border:1px solid #c5d0c9;border-radius:5px;padding:12px;font:inherit;max-width:100%}}input{{flex:1}}button{{background:#154c40;color:white;cursor:pointer}}.why,blockquote{{padding:12px 16px;background:#eff5f1;border-left:3px solid #5e9982;margin:16px 0}}summary{{cursor:pointer}}details,.status{{font-size:14px;color:#536661}}.filters{{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}}.filters a{{padding:6px 14px;background:#e4ebe6;border-radius:20px}}.filters .active{{color:white;background:#154c40}}h1{{margin-bottom:6px}}nav{{gap:20px}}.status{{margin-top:8px}}article small{{line-height:1.8}}</style>
     <header><strong>◒ Signal</strong> AI intelligence &nbsp; / &nbsp; UTC</header><nav>{nav}</nav>
-    {f'<div class=metrics>{count}/{len(sources())} sources responding &nbsp; · &nbsp; {pending} awaiting review &nbsp; · &nbsp; {stats.get("included",0)} published</div><div class=status>{status}</div>' if view=='Sources' else ''}<h1>{esc(view)}</h1><p>{helptext[view]}</p>
-    {'' if view=='Sources' else f'<form>{filters}<input type=hidden name=view value="{esc(view)}"><input name=q placeholder="Search events" value="{esc(query)}">'+('' if view=='Reports' else f'<select name=topic><option value="">All topics</option>{opts}</select>')+'<button>Search</button></form>'}
+    {f'<div class=metrics>{count}/{len(sources())} sources responding &nbsp; · &nbsp; {pending} awaiting review &nbsp; · &nbsp; {stats.get("included",0)} published</div><div class=status>{status}</div>' if view=='Sources' else ''}<h1>{'Intelligence' if view=='News' else esc(view)}</h1><p>{helptext[view]}</p>
+    {'' if view in ('Sources','Watchlist','System') else f'<form>{filters}<input type=hidden name=view value="{esc(view)}"><input name=q placeholder="Search events" value="{esc(query)}">'+('' if view=='Reports' else f'<select name=topic><option value="">All topics</option>{opts}</select>')+'<button>Search</button></form>'}
     {body}{pager if view!='Sources' else ''}</html>"""
 
 class Handler(BaseHTTPRequestHandler):

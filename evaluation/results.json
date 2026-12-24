@@ -1,0 +1,21 @@
+{
+  "metrics": {
+    "n": 31,
+    "tp": 5,
+    "fp": 2,
+    "fn": 6,
+    "tn": 18,
+    "recall": 0.45454545454545453,
+    "precision": 0.7142857142857143
+  },
+  "errors": [
+    "Disrupting the use of Claude in a deceptive recruitment operation for Russia\u2019s war in Ukraine Our report details how Claude w",
+    "AI for Science expands to foundations and research institutions We\u2019re highlighting 20 scientific foundations, institutions, a",
+    "Company Mistral raises \u20ac3B to make sovereign, open-weight AI the technology frontier Mistral today announced that it has rais",
+    "OpenAI's GPT-6 Astra on ARC-AGI-3",
+    "Announcing ARC-AGI-3",
+    "The Hidden Drivers of HRM's Performance on ARC-AGI",
+    "Newsletter - 13% increase in the ARC-AGI world record",
+    "Newsletter - New high score from MindsAI! Breaking the 40% barrier"
+  ]
+}

@@ -12,7 +12,7 @@
       "maxDuration": 90
     },
     "api/worker.py": {
-      "includeFiles": "{sources.tsv,weights/**}",
+      "includeFiles": "{sources.tsv,classifier.json,weights/**}",
       "maxDuration": 270,
       "experimentalTriggers": [
         {

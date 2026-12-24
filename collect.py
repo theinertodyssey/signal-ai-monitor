@@ -85,7 +85,7 @@ def parse(url,b):
         for href,title in page(b).links.items():
             link=canonical(urljoin(url,href))
             u=urlsplit(link)
-            if u.hostname!=urlsplit(url).hostname or not (re.fullmatch('/(news|blog|research)/[^/]{5,}',u.path) or (u.hostname=='www.anthropic.com' and re.fullmatch('/claude-[a-z0-9-]*[0-9][a-z0-9-]*',u.path))):continue
+            if u.hostname!=urlsplit(url).hostname or not (re.fullmatch('/(news|blog|research|articles)/[^/]{5,}',u.path) or (u.hostname=='www.anthropic.com' and re.fullmatch('/claude-[a-z0-9-]*[0-9][a-z0-9-]*',u.path))):continue
             if u.path.split('/')[-1] in ('announcements','policy','features','product','research'):continue
             date=re.search(r'\d{4}-\d\d-\d\d',u.path)
             when=0
@@ -150,7 +150,9 @@ def read_source(r):
     name,kind,url=r
     try:
         unique={}
-        for x in parse(url,fetch(url)):
+        from catalogs import entries
+        b=fetch(url)
+        for x in (entries(name,b) if name in ("HF papers","HF trending","Federal Register","OpenAlex","Crossref") else parse(url,b)):
             if x[0] and x[1]:unique.setdefault(x[0],x)
         rows=list(unique.values())
         if not rows:raise ValueError('Empty or unrecognised source')

@@ -28,8 +28,8 @@ class handler(BaseHTTPRequestHandler):
                 label='Last scan '+app.date(coverage['checked'])+' UTC'
                 if cloud.time.time()-coverage['checked']>7200:label+=' · Delayed scan'
                 if coverage['error']:label+=' · Review incomplete'
-                if 'waiting' in coverage.keys():
-                    label+=f" · {coverage['waiting']} awaiting review · {coverage['held']} held for evidence"
+                if 'waiting' in coverage.keys() and 'System' in parse_qs(urlsplit(self.path).query).get('view',[]):
+                    label+=f" · {coverage['waiting']} leads in queue · {coverage['held']} held for evidence"
                     if coverage['failed']:label+=f" · {coverage['failed']} unavailable feeds"
                 html=html.replace('<h1>',f'<div class="status">{label}</div><h1>',1)
             else:html=html.replace('<header>','<p>Live coverage unavailable. Showing reviewed history.</p><header>')

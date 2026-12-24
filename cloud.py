@@ -6,12 +6,12 @@ os.environ['BATCH_SIZE']='14'
 if os.getenv('GROQ_API_KEY'):
     os.environ.update(OPENAI_API_KEY=os.environ['GROQ_API_KEY'],ANALYST_URL='https://api.groq.com/openai/v1/chat/completions',MODEL='openai/gpt-oss-120b')
 else:
-    os.environ.update(ANALYST_URL='https://ai-gateway.vercel.sh/v1/chat/completions',MODEL='nvidia/nemotron-3.5-lightning-free')
+    os.environ.update(ANALYST_URL='https://api.groq.com/openai/v1/chat/completions',OPENAI_API_KEY='')
 from vercel.blob.sync import get_blob,put_blob
 from vercel.blob import BlobNotFoundError
 from history import backfill
 import analyst as a
-import collect,editorial
+import collect,editorial,investigation
 
 def load(name):
     c=collect.db()
@@ -34,28 +34,27 @@ def run():
         c.execute("delete from items where state in ('excluded','duplicate','archive') and published>0 and seen<?",(start-86400*10,))
         c.execute("delete from calls where at<?",(start-86400*7,))
         c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
-        c.execute("update items set state='excluded',reason='No strong AI signal in preliminary title and abstract' where state='pending' and priority<2 and kind='preprint'")
     editorial.consolidate(c)
     import ranking
     try:
         print('MiniLM candidates ranked',ranking.rank(c),flush=True)
     except Exception as e:
         print('Ranking failure',type(e).__name__,flush=True)
-    if not os.getenv('GROQ_API_KEY'):
-        from vercel.oidc import get_vercel_oidc_token_sync
-        a.KEY=get_vercel_oidc_token_sync()
     error=''
     base=c.execute("select count(*) from items where state='included'").fetchone()[0]
     before=c.execute('select count(*) from calls').fetchone()[0]
     errors=[]
-    for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:a.review(c))]:
-        if time.time()-start>105:
+    for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:investigation.batch(c))]:
+        if not os.getenv('GROQ_API_KEY'):
+            errors.append('Free model unavailable')
+            break
+        if time.time()-start>155:
             errors.append('Run time limit')
             break
         try:action()
         except Exception as e:
             errors.append(stage+' '+type(e).__name__+' '+str(getattr(e,'code','')))
-            if getattr(e,'code',0) in (401,403,429) or isinstance(e,RuntimeError):break
+            if getattr(e,'code',0) in (401,403):break
     error=', '.join(errors)
     print('Completed analysis calls',c.execute("select count(*) from calls").fetchone()[0]-before,flush=True)
     with c:
@@ -76,6 +75,13 @@ def run():
             pub.execute('insert into items values('+','.join('?' for _ in row)+')',tuple(row))
     pub.execute('create table coverage(checked,error,waiting,held,failed)')
     pub.execute("insert into coverage select ?,?,?,?,?",(start,bool(error),c.execute("select count(*) from items where state in ('review','pending')").fetchone()[0],c.execute("select count(*) from items where state='held'").fetchone()[0],c.execute("select count(*) from health where error!=''").fetchone()[0]))
+    pub.execute("create table watch(title,source,url,observed)")
+    for r in c.execute("select * from items where state='held' and reason in ('Independent corroboration missing','Article-level peer review evidence missing','Incremental results require corroboration') and seen>? order by seen desc",(start-604800,)):
+        item=json.loads(r['analysis'] or '{}')
+        if item.get('impact')==5 and r['kind'] in ('lab','evaluator','journal','preprint') and any(x['id']==r['id'] and x['label']!='unverified' for x in item.get('refs',[])) and r['url'].startswith('https://'):
+            pub.execute("insert into watch values(?,?,?,?)",(r['title'],r['source'],r['url'],r['published'] or r['seen']))
+    pub.execute('create table pipeline(screening,investigating,oldest,feeds,automatic)')
+    pub.execute('insert into pipeline values(?,?,?,?,?)',(*c.execute("select count(*) filter(where state='pending'),count(*) filter(where state='review'),min(seen) from items where state in ('pending','review')").fetchone(),c.execute("select count(*) from health where error=''").fetchone()[0],c.execute("select count(*) from items where state='included' and json_extract(analysis,'$.why')!=?",('Selected for the historical timeline after source review.',)).fetchone()[0]))
     save(pub,'published')
     return status(c)
 

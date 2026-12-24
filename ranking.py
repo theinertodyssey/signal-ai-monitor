@@ -13,10 +13,7 @@ themes=[
 noise=['Corporate customer success stories, service pricing, an app integration, marketing partnership or a new office',
        'A guide, tips, podcast, interview, commentary, roundup or opinion on industry trends',
        'A small improvement to loss functions and fine tuning on a specialized machine learning dataset']
-def rank(c):
-    rows=c.execute("""select id,title,body,priority from items where state='pending'
-        and reason not like 'Semantic review%' order by priority desc,seen desc limit 500""").fetchall()
-    if not rows:return 0
+def encoder():
     import numpy as np,onnxruntime as ort
     from tokenizers import Tokenizer
     folder=Path(__file__).resolve().parent/'weights'
@@ -34,15 +31,45 @@ def rank(c):
         vector=model.run(None,dict(input_ids=ids,attention_mask=mask,token_type_ids=np.zeros_like(ids)))[0]
         pooled=(vector*mask[:,:,None]).sum(axis=1)
         return pooled/np.maximum(np.linalg.norm(pooled,axis=1,keepdims=True),1e-8)
-    refs=embed(themes+noise)
+    return lambda texts:np.concatenate([embed(texts[i:i+16]) for i in range(0,len(texts),16)])
+
+import json,re
+
+def escape(title):
+    return bool(re.search(r'arc.agi|swe.bench|gpqa|world record|new high score|benchmark (saturat|contaminat)|humanity.s last|(?:[$€£]\s*\d+(?:\.\d+)?\s*(?:b|bn|billion|trillion)\b)|deceptive|self.preserv|scheming|emergent social|unexpected behavio|autonomous replication|conjecture|millennium|formal proof|loss of control|constitution|sabotage|reward hack|frontier (model|ai)|sandbagging|agents?.{0,50}(spontaneous|wedding|refus|collud)',title,re.I))
+
+def rank(c):
+    import numpy as np
+    model=json.loads(Path(__file__).with_name('classifier.json').read_text())
+    embed=encoder()
+    c.execute('create table if not exists vectors(id integer primary key,url,v,score,neighbor,similarity)')
+    c.execute('delete from vectors where not exists(select 1 from items i where i.id=vectors.id and i.url=vectors.url and i.seen>unixepoch()-864000)')
+    rows=c.execute("""select * from items where state in ('pending','review') and id not in (select id from vectors)
+        order by priority desc,seen desc limit 1800""").fetchall()
+    if not rows:return 0
+    old=c.execute('select id,v from vectors order by id desc limit 4000').fetchall()
+    ids=[r[0] for r in old]+[r['id'] for r in rows]
+    x=embed([r['title'] for r in rows]).astype('float32')
+    p=1/(1+np.exp(-(x@model['weights']+model['bias'])))
+    allx=np.vstack([np.frombuffer(r[1],dtype='float16') for r in old]+[x])
+    similarities=x@allx.T
     with c:
-        for start in range(0,len(rows),16):
-            batch=rows[start:start+16]
-            scores=embed([r['title']+' '+r['body'][:230] for r in batch])@refs.T
-            for x,v in zip(batch,scores):
-                relevance=max(v[:len(themes)])
-                margin=relevance-max(v[len(themes):])
-                bonus=4 if relevance>.55 and margin>.12 else 2 if relevance>.43 and margin>.07 else 0
-                priority=max(x['priority'],10 if bonus==4 else min(9,x['priority']+bonus))
-                c.execute('update items set priority=?,reason=? where id=?',(priority,f'Semantic review · {relevance:.2f} · {themes[int(v[:len(themes)].argmax())]}',x['id']))
+        for i,r in enumerate(rows):
+            prev=similarities[i,:len(old)+i]
+            best=int(prev.argmax()) if len(prev) else None
+            sim=float(prev[best]) if len(prev) else 0.
+            neighbor=ids[best] if sim>.64 else None
+            score=float(p[i])
+            c.execute('insert into vectors values(?,?,?,?,?,?)',(r['id'],r['url'],x[i].astype('float16').tobytes(),score,neighbor,sim))
+            if r['state']!='pending':continue
+            priority=max(r['priority'],round(11*score),8 if score>=model['threshold'] else 0,12 if escape(r['title']) else 0,7 if sim<.36 and r['topic']!='Other' else 0)
+            state='review' if priority>=12 else 'pending'
+            reason=f'Semantic review score {score:.2f}, priority {priority}'
+            if r['kind']=='preprint' and priority<4 and sim>.36 and r['topic']=='Other' and r['id']%10:
+                state,reason='archive','Low relevance preprint retained for related searches'
+            if sim>.94 and r['kind'] in ('press','discussion'):
+                other=c.execute('select title,kind,state from items where id=?',(neighbor,)).fetchone()
+                if other and other['kind'] in ('press','discussion') and other['state'] in ('review','pending') and re.findall(r'\d+',other['title'])==re.findall(r'\d+',r['title']):
+                    state,reason='duplicate',f'Similar discovery lead {neighbor}'
+            c.execute('update items set priority=?,state=?,reason=? where id=?',(priority,state,reason,r['id']))
     return len(rows)

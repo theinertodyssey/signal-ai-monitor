@@ -33,3 +33,13 @@ Clay Mathematics Institute	evaluator	https://www.claymath.org/news/
 Anthropic Research	lab	https://www.anthropic.com/research
 OpenAI Alignment	lab	https://alignment.openai.com/rss.xml
 Quanta	press	https://www.quantamagazine.org/feed/
+Redwood	evaluator	https://www.redwoodresearch.org/blog
+AI Incident Database	discussion	https://incidentdatabase.ai/rss.xml
+Artificial Analysis	evaluator	https://artificialanalysis.ai/articles
+HF trending	discussion	https://huggingface.co/api/models?sort=likes7d&limit=20
+HF papers	preprint	https://huggingface.co/api/daily_papers
+Federal Register	discussion	https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=artificial%20intelligence&per_page=10&order=newest
+OpenAlex	discussion	https://api.openalex.org/works?search=frontier%20AI&per_page=12&sort=publication_date:desc
+Crossref	discussion	https://api.crossref.org/works?query.title=AI%20agents&rows=12&sort=published&order=desc
+arXiv discovery	preprint	https://export.arxiv.org/api/query?search_query=all:frontier+AND+all:AI&sortBy=submittedDate&sortOrder=descending&max_results=15
+Agent leads	discussion	https://news.google.com/rss/search?q=%22AI+agents%22+%28unexpected+OR+spontaneous+OR+emergent+OR+social+OR+unauthorized%29+when:1d&hl=en-US&gl=US&ceid=US:en
