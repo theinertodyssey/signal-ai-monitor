@@ -49,3 +49,12 @@ class Intake(unittest.TestCase):
         with patch.object(analyst,'ask',fake),patch.object(investigation,'fetch',return_value=b''):
             with self.assertRaises(ValueError):investigation.batch(self.c)
         self.assertEqual(self.c.execute('select state from items').fetchone()[0],'review')
+    def test_article_results(self):
+        result='We measured a 65% reduction in interruptions across all evaluated tasks.'
+        caveat='However, the study did not cover long-running deployments.'
+        s=passages.evidence('A summary.','Background material and introductory discussion. '*40+result+' '+caveat)
+        self.assertIn(result,passages.spans(s))
+        self.assertIn(caveat,passages.spans(s))
+    def test_replication(self):
+        self.assertTrue(intake.replication_only('Lab report without independent verification'))
+        self.assertFalse(intake.replication_only('Small gain on one benchmark without independent replication'))

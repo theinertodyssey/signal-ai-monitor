@@ -32,3 +32,21 @@ def resolve(item,table):
         if not isinstance(n,str):raise ValueError('Invalid evidence')
         refs.append([i,n,label])
     item['evidence']=refs
+
+def evidence(summary,article):
+    """Keep the opening context, measured observations and explicit caveats separate."""
+    summary=' '.join(summary.split())
+    article=' '.join(article.split())
+    if not article:return summary[:1400]
+    intro=summary[:350] if summary and not article.startswith(summary[:180]) else ''
+    start=article[:max(480,850-len(intro))]
+    chunks=[s for s in spans(article[:90000]) if s not in start and s not in intro]
+    def value(s):
+        score=3*bool(re.search(r'\d+(?:\.\d+)?(?:%| times| out of| hours| days|x\b| tasks| trials)',s,re.I))
+        score+=2*bool(re.search(r'\b(?:found|achieved|measured|observed|compared|demonstrated|reduced|improved|increased|solved|discovered|unexpectedly)\b',s,re.I))
+        return score
+    limits=next((s for s in chunks if re.search(r'\b(?:limitation|limitations|however|not yet|cannot|did not|only tested|uncertain|remains unclear|does not|early assessment)\b',s,re.I)),None)
+    chosen=[s for s in sorted(chunks,key=value,reverse=True) if value(s) and s!=limits][:2]
+    if limits:chosen.append(limits)
+    if not chosen:start=article[:1380-len(intro)]
+    return ' […] '.join(x for x in [intro,start,*chosen] if x)[:1400]

@@ -62,4 +62,11 @@ def crossed(reason):
 def recover(c):
     bad=[(i,) for i,s in c.execute("""select id,reason from items where state in ('excluded','held','duplicate') and decided>0 and kind not in ('discussion','press')""") if crossed(s or '')]
     c.executemany("update items set state='review',reason='Reassess independently after batch mismatch',priority=max(priority,15),attempts=0 where id=?",bad)
-    return len(bad)
+    thin=[(i,) for i,s in c.execute("""select id,reason from items where state='excluded' and kind in ('lab','evaluator','preprint','journal') and decided>0 and published>=unixepoch()-604800 and attempts<3""") if replication_only(s or '')]
+    c.executemany("update items set state='review',reason='Recheck material impact using article results',priority=max(16,priority) where id=?",thin)
+    return len(bad)+len(thin)
+
+def replication_only(reason):
+    text=reason.lower()
+    if re.search(r'narrow|routine|minor|incremental|marginal|small gain|out of scope|one benchmark|no material|no clear|no quantitative|and quantitative|limited to (?:one|a single)',text):return False
+    return bool(re.search(r'(?:lack(?:s|ing)?|without|no|missing|requires?) (?:an? )?(?:independent|external) (?:replication|verification|confirmation|corroboration|validation)',text))

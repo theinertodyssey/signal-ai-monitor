@@ -15,15 +15,7 @@ def document(t):
     if target:
         try:
             words=' '.join(page(fetch(target,timeout=6)).words)
-            if u.hostname=='arxiv.org':
-                # Select actual result and limitation passages across the paper without joining unrelated spans.
-                passages=list(re.finditer(r'(?i)\b(?:we (?:find|show|observe|demonstrate)|our results|limitations include|we caution)\b[^.]{55,280}\.',words))
-                if passages:
-                    selected=max(passages,key=lambda m:len(a.terms(t['title'])&a.terms(m[0])))
-                    body=body[:560]+' […] '+selected[0]
-            if len(body)<500:body+=' '+words[:1600]
-            match=re.search(r'\b(?:limitations|conclusions|results)\b.{150,480}',words,re.I)
-            if match:body=body[:900]+' […] '+match[0]
+            body=passages.evidence(body,words)
         except Exception:pass
     return dict(id=t['id'],source=t['source'],title=t['title'][:180],published=t['published'],url=t['url'],kind=t['kind'],text=' '.join(body.split())[:1400])
 
@@ -48,7 +40,7 @@ def batch(c,dated=False):
 Return {"reviews":{"<assignment id>":{"decision":"exclude","why":"specific limitation of this story"}}} with one object for every assignment. Each assignment has a primary source and possibly context. An include requires these additional keys:
 impact (integer 4 for material or 5 for exceptional), event (unique actor-object-version slug), headline, who, when, what, new, matters, limits, class, evidence.
 Class is unusual, preliminary, announcement, incremental, breakthrough or disputed. Directly documented surprising agent behaviour can qualify on its own. A major capability, safety, scientific, infrastructure or policy change must explain the prior limit and demonstrated difference. Keep demonstrations distinct from deployment and proposed proofs distinct from acceptance. Never claim a proof was accepted. Reject opinions, narrow results, minor gains and unsupported extrapolation. Ask whether benchmark results control for cost, harness and contamination.
-Evidence labels: company-reported for a lab, preliminary for preprints, demonstration, disputed or independently verified. Only breakthrough or incremental classifications require replication. To claim independent verification, both sources must contain the exact subject (versioned model), test, protocol and numeric result with units. Include these fields in claim and repeat subject, test and result in what or new.
+Evidence labels: company-reported for a lab, preliminary for preprints, demonstration, disputed or independently verified. For an attributable lab observation, research claim or major launch, assess the impact of what was actually observed, demonstrated or released. Lack of replication limits how confidently to report it and is never by itself a reason to exclude. If evidence suggests substantial impact but is inconclusive, hold for further evidence. Reject small or narrow effects with the concrete reason. Only breakthrough or incremental classifications require replication. To claim independent verification, both sources must contain the exact subject (versioned model), test, protocol and numeric result with units. Include these fields in claim and repeat subject, test and result in what or new.
 Use concise English under 24 words per field. Ground every factual statement in its own cited passages. No URLs. No quota."""
     with c:c.executemany('update items set attempts=attempts+1 where id=?',[(i,) for i in groups])
     prompt+=" Required keys in reviews: "+", ".join(str(i) for i in groups)+". Every include needs a full object and evidence triples [record_id, integer_passage_number, label]. Cite only passages directly supporting the claim. Report consequential first-party observations as preliminary or unusual with attribution, without claiming replication. An independent measurement is mandatory for breakthrough status. If previous events cover this episode, mark duplicate unless a materially new finding is documented. For hold/exclude/duplicate give only decision and why."
@@ -72,6 +64,9 @@ Use concise English under 24 words per field. Ground every factual statement in 
         except (ValueError,TypeError,KeyError,AttributeError) as exc:
             print("Decision validation",type(exc).__name__,flush=True)
             continue
+        if state=='excluded' and intake.replication_only(why):
+            state='held'
+            why='Needs external evidence. '+why
         if state=='included':
             checks[i]=dict(summary={k:item[k] for k in a.fields},refs=item['refs'],context=packets[i][i]['text'][:850])
         else:save(i,state,why,item)
