@@ -35,15 +35,15 @@ def run():
         c.execute("delete from calls where at<?",(start-86400*7,))
         c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
     editorial.consolidate(c)
+    errors=[]
     import ranking
     try:
         print('MiniLM candidates ranked',ranking.rank(c),flush=True)
     except Exception as e:
+        errors.append('Ranking unavailable')
         print('Ranking failure',type(e).__name__,flush=True)
-    error=''
     base=c.execute("select count(*) from items where state='included'").fetchone()[0]
     before=c.execute('select count(*) from calls').fetchone()[0]
-    errors=[]
     for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:investigation.batch(c))]:
         if not os.getenv('GROQ_API_KEY'):
             errors.append('Free model unavailable')
@@ -51,10 +51,22 @@ def run():
         if time.time()-start>155:
             errors.append('Run time limit')
             break
-        try:action()
+        try:
+            action()
         except Exception as e:
             errors.append(stage+' '+type(e).__name__+' '+str(getattr(e,'code','')))
             if getattr(e,'code',0) in (401,403):break
+    # Spend spare capacity on a second batch only with enough headroom for normal hourly work.
+    used=c.execute('select count(*) from calls where at>?',(time.time()-86400,)).fetchone()[0]
+    c.execute('create table if not exists extra_batches(at integer)')
+    c.execute('delete from extra_batches where at<unixepoch()-86400')
+    spare=c.execute('select count(*) from extra_batches').fetchone()[0]<3
+    if spare and used<76 and time.time()-start<65 and (not errors or errors==['review ValueError ']) and c.execute("select 1 from items where state='review' and kind not in ('press','discussion') limit 1").fetchone():
+        try:
+            c.execute('insert into extra_batches values(unixepoch())')
+            investigation.batch(c)
+            if errors and not c.execute("select 1 from items where state='review' and reason='Retry incomplete review'").fetchone():errors.clear()
+        except Exception as e:errors.append('Extra batch '+type(e).__name__)
     error=', '.join(errors)
     print('Completed analysis calls',c.execute("select count(*) from calls").fetchone()[0]-before,flush=True)
     with c:

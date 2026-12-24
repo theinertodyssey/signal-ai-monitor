@@ -27,3 +27,14 @@ class V2(TestCase):
     def test_projection(self):
         for view in ('System','Watchlist','Intelligence'):
             self.assertIn(view,app.render(self.c,{'view':[view]},public=True))
+    def test_incomplete_and_veto(self):
+        q='The organization released a model with new capabilities today.'
+        self.c.execute("insert into items(id,url,title,source,kind,body,seen,priority,state) values(1,'https://example.org/test','Model','example','lab',?,unixepoch(),15,'review')",(q,))
+        with patch.object(analyst,'ask',return_value={'reviews':{}}):
+            with self.assertRaises(ValueError):investigation.batch(self.c)
+        self.assertEqual(self.c.execute('select reason from items').fetchone()[0],'Retry incomplete review')
+        item=dict(dict.fromkeys(analyst.fields,'test'),decision='include',impact=4,why='specific',evidence=[[1,q,'company-reported']])
+        item['class']='announcement'
+        with patch.object(analyst,'ask',side_effect=[{'reviews':{'1':item}},{'checks':{'1':{'publish':False,'reason':'Insufficient context'}}}]):
+            investigation.batch(self.c)
+        self.assertEqual(self.c.execute('select state from items').fetchone()[0],'held')

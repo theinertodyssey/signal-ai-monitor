@@ -21,9 +21,8 @@ def document(t):
     return dict(id=t['id'],source=t['source'],title=t['title'][:180],published=t['published'],url=t['url'],kind=t['kind'],text=' '.join(body.split())[:1400])
 
 def batch(c):
-    sql="select * from items where state='review' and kind not in ('discussion','press') order by attempts,"
-    rows=c.execute(sql+"priority desc,seen desc limit 3").fetchall()
-    old=c.execute(sql+"seen,id limit 4").fetchall()
+    rows=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by (priority>=12 and attempts<3) desc,attempts,priority desc,seen desc limit 3").fetchall()
+    old=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by (reason='Retry incomplete review' and attempts<=2) desc,attempts,seen,id limit 4").fetchall()
     rows=list({r['id']:r for r in rows+old}.values())[:4]
     if not rows:return 0
     groups={}
@@ -36,6 +35,7 @@ def batch(c):
     prior=[json.loads(t[0])['event'] for t in c.execute("select analysis from items where state='included' order by decided desc limit 24")]
     prompt=a.JUDGE+""" Apply that rubric separately to EACH group. Return only {"reviews":{"<group id>":{...decision object...}}}. Use only records within that group. Never infer verification from venue. For independent replication quote the evaluator's own measurement. Keep each field under 24 words."""
     with c:c.executemany('update items set attempts=attempts+1 where id=?',[(i,) for i in groups])
+    prompt+=" Required keys in reviews: "+", ".join(str(i) for i in groups)+". Every include needs a full object and exact evidence. For hold/exclude/duplicate give only decision and why."
     results=a.ask(c,prompt,dict(groups={i:list(g.values()) for i,g in packets.items()},previous=prior))['reviews']
     checks={}
     def save(i,state,why,item):
@@ -47,7 +47,9 @@ def batch(c):
         item=results.get(str(i))
         if not isinstance(item,dict):continue
         try:state,why=a.gate(c,group[0],item,packets[i])
-        except (ValueError,TypeError,KeyError,AttributeError):continue
+        except (ValueError,TypeError,KeyError,AttributeError) as exc:
+            print("Decision validation",type(exc).__name__,flush=True)
+            continue
         if state=='included':
             checks[i]=dict(summary={k:item[k] for k in a.fields},refs=item['refs'],context=packets[i][i]['text'][:850])
         else:save(i,state,why,item)
@@ -61,5 +63,9 @@ def batch(c):
             if v.get('publish') is not True:state,why='held',v['reason']
             save(i,state,why,item)
     missing=sum(c.execute("select state from items where id=?",(i,)).fetchone()[0]=='review' for i in groups)
-    if missing:raise ValueError('Incomplete reviews retained')
+    print('Investigated',len(groups)-missing,'of',len(groups),'sent for second check',len(checks),flush=True)
+    if missing:
+        with c:
+            c.executemany("update items set reason='Retry incomplete review' where id=? and state='review'",[(i,) for i in groups])
+        raise ValueError('Incomplete reviews retained')
     return len(groups)
