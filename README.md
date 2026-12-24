@@ -1,6 +1,12 @@
-# Signal v3
+# Signal
 
 [Live dashboard](https://signal-ai-monitor-peach.vercel.app/) · [System health](https://signal-ai-monitor-peach.vercel.app/?view=System)
+
+## Release from Git
+
+Use main on the existing public repository and the linked Vercel production project. Run ./release.sh with the project dependencies, GitHub CLI and Vercel CLI configured. The script checks tests, pushes and verifies the commit, then deploys that exact tree with verified encoder weights and invokes the scheduled worker. No separate source archives or project copies are required.
+
+The worker checks missing publication dates against original pages, holds unresolved dates, and routes discovery headlines only with specific shared terms. Numbered passages link generated citations to literal source text. A source must still support the actual assertion.
 
 ## Signal-1 and v2
 

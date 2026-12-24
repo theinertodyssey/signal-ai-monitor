@@ -188,8 +188,8 @@ def scan(c,force=False):
                         (link,title[:350],body[:6000],name,kind,pub,now,topic,p,state,reason))
                     if added.rowcount and state=='pending' and kind not in ('discussion','press'):
                         for held in c.execute("select id,title from items where state='held' and attempts<3 and seen>?",(now-7*86400,)).fetchall():
-                            shared=set(re.findall('[a-z0-9-]{5,}',title.lower()))&set(re.findall('[a-z0-9-]{5,}',held['title'].lower()))
-                            if len(shared)>=2:c.execute("update items set state='review',reason='New related primary source' where id=?",(held['id'],))
+                            from intake import same_subject
+                            if same_subject(title,held['title']):c.execute("update items set state='review',reason='New related primary source' where id=?",(held['id'],))
                 c.execute('insert or replace into health values(?,?,?,?,?)',(name,now,ok if error else now,len(rows),error))
             print(name,len(rows),error,flush=True)
 if __name__=='__main__':scan(db(),True)

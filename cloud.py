@@ -34,6 +34,8 @@ def run():
         c.execute("delete from items where state in ('excluded','duplicate','archive') and published>0 and seen<?",(start-86400*10,))
         c.execute("delete from calls where at<?",(start-86400*7,))
         c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
+    import intake
+    with c:intake.maintain(c)
     editorial.consolidate(c)
     errors=[]
     import ranking,feedback,discovery
@@ -57,7 +59,7 @@ def run():
         print('Ranking failure',type(e).__name__,flush=True)
     base=c.execute("select count(*) from items where state='included'").fetchone()[0]
     before=c.execute('select count(*) from calls').fetchone()[0]
-    for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:investigation.batch(c))]:
+    for stage,action in [('screen',lambda:editorial.screen(c,a.ask)),('route',lambda:editorial.route(c,a.related)),('review',lambda:investigation.batch(c,dated=True))]:
         if not os.getenv('GROQ_API_KEY'):
             errors.append('Free model unavailable')
             break
@@ -77,7 +79,7 @@ def run():
     if spare and used<76 and time.time()-start<65 and (not errors or errors==['review ValueError ']) and c.execute("select 1 from items where state='review' and kind not in ('press','discussion') limit 1").fetchone():
         try:
             c.execute('insert into extra_batches values(unixepoch())')
-            investigation.batch(c)
+            investigation.batch(c,dated=True)
             if errors and not c.execute("select 1 from items where state='review' and reason='Retry incomplete review'").fetchone():errors.clear()
         except Exception as e:errors.append('Extra batch '+type(e).__name__)
     error=', '.join(errors)
@@ -127,4 +129,4 @@ def status(c):
     if run and 'HTTPError 403' in run['error']:analyst='Provider denied access. Publication paused.'
     auto=c.execute("select count(*) from items where state='included' and json_extract(analysis,'$.why')!=?",('Selected for the historical timeline after source review.',)).fetchone()[0]
     failed=', '.join(r[0] for r in c.execute("select name from health where error!=''"))
-    return f'Signal v3 · Signal-1 shadow scoring\nAutomatic publications · {auto}\nHistorical entries · {published-auto}\nFeeds unavailable · {failed or "none"}\nMiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'
+    return f'Signal · automatic review\nAutomatic publications · {auto}\nHistorical entries · {published-auto}\nFeeds unavailable · {failed or "none"}\nMiniLM · {ranked} ranked in queue\nLast scan · {last}\nFeeds responding · {ok}/{len(collect.sources())}\nPublished · {published}\nAwaiting review · {pending}\nHeld · {held}\nCloud model · {a.MODEL}\nReview · {analyst}'

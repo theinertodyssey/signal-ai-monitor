@@ -1,6 +1,7 @@
 """A bounded multi-event investigation. Each record has its own permitted evidence set."""
 import concurrent.futures,json,time,re
 import analyst as a
+import passages,intake
 from collect import sources,fetch,page,urlsplit
 
 def document(t):
@@ -26,23 +27,26 @@ def document(t):
         except Exception:pass
     return dict(id=t['id'],source=t['source'],title=t['title'][:180],published=t['published'],url=t['url'],kind=t['kind'],text=' '.join(body.split())[:1400])
 
-def batch(c):
-    rows=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by (priority>=12 and attempts<3) desc,attempts,priority desc,seen desc limit 3").fetchall()
-    old=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by (reason='Retry incomplete review' and attempts<=2) desc,attempts,seen,id limit 4").fetchall()
+def batch(c,dated=False):
+    eligible=" and published>0" if dated else ""
+    rows=c.execute("select * from items where state='review' and kind not in ('discussion','press')"+eligible+" order by (priority>=12 and attempts<3) desc,priority desc,(kind in ('lab','evaluator')) desc,attempts,published desc,seen desc limit 3").fetchall()
+    old=c.execute("select * from items where state='review' and kind not in ('discussion','press')"+eligible+" order by (reason='Retry incomplete review' and attempts<=2) desc,attempts,seen,id limit 4").fetchall()
     rows=list({r['id']:r for r in rows+old}.values())[:4]
     if not rows:return 0
     groups={}
     for r in rows:
-        linked=[t for t in a.related(c,r) if t['kind'] not in ('press','discussion') and len(a.terms(t['title'])&a.terms(r['title']))>=2]
+        linked=[t for t in a.related(c,r) if t['kind'] not in ('press','discussion') and intake.same_subject(t['title'],r['title'])]
         groups[r['id']]=[r]+linked[:1]
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         docs={d['id']:d for d in pool.map(document,{t['id']:t for group in groups.values() for t in group}.values())}
     packets={i:{t['id']:dict(docs[t['id']],text=docs[t['id']]['text'][:1400 if t['id']==i else 600]) for t in g} for i,g in groups.items()}
-    prior=[json.loads(t[0])['event'] for t in c.execute("select analysis from items where state='included' order by decided desc limit 24")]
-    prompt=a.JUDGE+""" Apply that rubric separately to EACH group. Return only {"reviews":{"<group id>":{...decision object...}}}. Use only records within that group. Never infer verification from venue. For independent replication quote the evaluator's own measurement. Keep each field under 24 words."""
+    prior=[json.loads(t[0])['headline'] for t in c.execute("select analysis from items where state='included' order by decided desc limit 18")]
+    prepared={i:passages.prepare(docs) for i,docs in packets.items()}
+    rubric=a.JUDGE.replace('a short exact quote','a passage number').replace('"verbatim excerpt of 35-220 characters"','passage_number')
+    prompt=rubric+""" Apply that rubric separately to EACH group. Return only {"reviews":{"<group id>":{...decision object...}}}. Use only records within that group. Never infer verification from venue. For independent replication quote the evaluator's own measurement. Keep each field under 24 words."""
     with c:c.executemany('update items set attempts=attempts+1 where id=?',[(i,) for i in groups])
-    prompt+=" Required keys in reviews: "+", ".join(str(i) for i in groups)+". Every include needs a full object and exact evidence. For hold/exclude/duplicate give only decision and why."
-    results=a.ask(c,prompt,dict(groups={i:list(g.values()) for i,g in packets.items()},previous=prior))['reviews']
+    prompt+=" Required keys in reviews: "+", ".join(str(i) for i in groups)+". Every include needs a full object and evidence triples [record_id, integer_passage_number, label]. Cite only passages directly supporting the claim. Report consequential first-party observations as preliminary or unusual with attribution, without claiming replication. An independent measurement is mandatory for breakthrough status. If previous events cover this episode, mark duplicate unless a materially new finding is documented. For hold/exclude/duplicate give only decision and why."
+    results=a.ask(c,prompt,dict(groups={i:d[0] for i,d in prepared.items()},previous=prior))['reviews']
     checks={}
     def save(i,state,why,item):
         item['alert']=state=='included' and item.get('alert',False)
@@ -55,7 +59,9 @@ def batch(c):
     for i,group in groups.items():
         item=results.get(str(i))
         if not isinstance(item,dict):continue
-        try:state,why=a.gate(c,group[0],item,packets[i])
+        try:
+            passages.resolve(item,prepared[i][1])
+            state,why=a.gate(c,group[0],item,packets[i])
         except (ValueError,TypeError,KeyError,AttributeError) as exc:
             print("Decision validation",type(exc).__name__,flush=True)
             continue
