@@ -35,6 +35,7 @@ def run():
         c.execute("delete from calls where at<?",(start-86400*7,))
         c.execute("update items set state='pending',attempts=0 where reason='Low relevance for frontier review' and priority>=2")
         c.execute("update items set state='excluded',reason='No strong AI signal in preliminary title and abstract' where state='pending' and priority<2 and kind='preprint'")
+    editorial.consolidate(c)
     import ranking
     try:
         print('MiniLM candidates ranked',ranking.rank(c),flush=True)

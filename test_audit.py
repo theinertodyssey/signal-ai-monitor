@@ -28,3 +28,9 @@ class Audit(unittest.TestCase):
             collect.scan(self.c,True)
             collect.scan(self.c,True)
         self.assertEqual(self.c.execute("select count(*) from items where source='sample' and state='pending'").fetchone()[0],0)
+    def test_lead_dedup(self):
+        for k in ('discussion','discussion','lab'):
+            self.c.execute("insert into items(title,kind,state,source) values('An important test of long horizon agent autonomy',?,'pending','Google News')",(k,))
+        editorial.consolidate(self.c)
+        self.assertEqual(self.c.execute("select count(*) from items where state='duplicate'").fetchone()[0],1)
+        self.assertEqual(self.c.execute("select count(*) from items where state='pending'").fetchone()[0],2)

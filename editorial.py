@@ -9,14 +9,14 @@ REASONS={'R':'Potential material change','S':'Surprising observed behavior','E':
 
 def screen(c,ask):
     # Reserve places for the oldest leads so new arrivals cannot indefinitely displace them.
-    urgent=c.execute("select * from items where state='pending' order by attempts,priority desc,seen desc,id desc limit 48").fetchall()
-    old=c.execute("select * from items where state='pending' order by seen,id limit 64").fetchall()
-    rows=list({x['id']:x for x in urgent+old}.values())[:64]
+    urgent=c.execute("select * from items where state='pending' order by attempts,priority desc,seen desc,id desc limit 72").fetchall()
+    old=c.execute("select * from items where state='pending' order by seen,id limit 96").fetchall()
+    rows=list({x['id']:x for x in urgent+old}.values())[:96]
     if not rows:return 0
     data={}
     for i,x in enumerate(rows,1):
         title=' '.join(x['title'].split())
-        brief=(title+' '+x['body'][:140]).strip()[:162]
+        brief=(title+' '+x['body'][:90]).strip()[:125]
         data[str(i)]=x['source'][:24]+' | '+brief
     with c:c.executemany("update items set attempts=attempts+1 where id=?",[(x['id'],) for x in rows])
     result=ask(c,PROMPT,data)['decisions']
@@ -46,3 +46,16 @@ def route(c,related):
                     c.execute("update items set state='review',priority=max(priority,?),reason='Related primary source for a discovery lead' where id=?",(r['priority'],t['id']))
             c.execute("update items set state=?,reason=? where id=?",('excluded' if matches else 'held','Discovery lead. Review routed to related sources.' if matches else 'No matching primary source yet',r['id']))
     return len(leads)
+
+def consolidate(c):
+    """Merge repeated lead headlines only. Never merge primary research based on word similarity."""
+    import re
+    from collections import defaultdict
+    groups=defaultdict(list)
+    with c:
+        for x in c.execute("select id,title,source from items where kind='discussion' and state='pending' order by priority desc,seen desc"):
+            name=x['title'].rsplit(' - ',1)[0] if x['source'].endswith(('News','leads')) else x['title']
+            key=' '.join(re.findall(r'\w+',name.lower()))
+            if len(key)>40:groups[key].append(x['id'])
+        for ids in groups.values():
+            c.executemany("update items set state='duplicate',reason=? where id=?",[(f'Same indexed headline as record {ids[0]}',i) for i in ids[1:]])

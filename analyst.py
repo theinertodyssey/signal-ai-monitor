@@ -114,6 +114,13 @@ def gate(c,r,a,docs):
         d=docs[i]
         if label==d['kind']:
             label={'lab':'company-reported','preprint':'preliminary','evaluator':'preliminary','journal':'preliminary','release':'demonstration'}.get(label,'unverified')
+        # Permit only differences in whitespace and typographic punctuation. Save the exact original span.
+        if isinstance(q,str) and q not in d['text']:
+            def plain(text):
+                return text.translate(str.maketrans('‘’“”–—‑', chr(39)*2+chr(34)*2+'---'))
+            q=' '.join(q.split())
+            start=plain(d['text']).find(plain(q))
+            if start>=0:q=d['text'][start:start+len(q)]
         if isinstance(q,str) and len(q)>220 and q in d['text']:q=q[:220].rsplit(' ',1)[0]
         if label not in labels or not 35<=len(q)<=220 or q not in d['text']:return 'held','Evidence excerpt failed validation'
         if label=='peer-reviewed' and d['kind']!='journal':return 'held','Peer review requires journal evidence'
@@ -122,7 +129,7 @@ def gate(c,r,a,docs):
     a['refs']=refs
     valid=[x for x in refs if x['kind'] not in ('discussion','press') and x['label']!='unverified']
     if not any(x['id']==r['id'] for x in valid):return 'held','Find original source before publication'
-    if not valid or r['id'] not in [x['id'] for x in refs]:return 'held','Needs direct primary evidence'
+
     def publisher(x):
         host=urlsplit(x['url']).hostname or ''
         return '.'.join(host.split('.')[-2:])
@@ -137,7 +144,7 @@ def gate(c,r,a,docs):
 
 CHECK="""You are the skeptical final editor. Accept only if the supplied source material supports an event with major consequences beyond one team or one benchmark, or a well documented surprising agent behavior. Reject sales claims, marginal records, generic potential, roundup articles, routine tools, unrelated topics and repetitions of prior events. A breakthrough requires a separately measured result. A mathematical proof announcement must distinguish proposed from accepted. A social experiment must describe what happened without inferring consciousness. Reject unsupported headline, date or numbers. Return {"publish":true or false,"reason":"specific consequence or reason for rejection"}."""
 def review(c):
-    r=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by attempts,priority desc,seen desc limit 1").fetchone()
+    r=c.execute("select * from items where state='review' and kind not in ('discussion','press') order by attempts, (priority + case when kind in ('lab','evaluator') then 4 else 0 end + min(8,cast((unixepoch()-seen)/86400 as int))) desc,seen desc limit 1").fetchone()
     if not r:return False
     docs={}
     linked=sorted(related(c,r),key=lambda t:t['kind'] in ('discussion','press'))
